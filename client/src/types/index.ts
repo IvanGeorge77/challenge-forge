@@ -75,6 +75,8 @@ export interface DailyTaskInstance {
     category: Category;
   };
   challenge: {
+    startDate: string;
+    endDate: string;
     id: string;
     name: string;
   };
@@ -107,7 +109,15 @@ export interface HeatmapEntry {
   graceDayUsed: boolean;
 }
 
+export interface ActivityDay {
+  date: string;
+  points: number;
+  contributed: boolean;
+}
+
 export interface DashboardData {
+  activity: ActivityDay[];
+  user: Pick<User, 'name' | 'timezone'>;
   stats: OverviewStats;
   tasks: DailyTaskGroup[];
   missedDays: MissedDay[];

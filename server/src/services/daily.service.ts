@@ -27,11 +27,15 @@ export async function getTodayTasks(userId: string, today: Date, challengeId?: s
         select: {
           id: true,
           name: true,
+          startDate: true,
+          endDate: true,
         },
       },
     },
     orderBy: [
-      { challengeId: 'asc' },
+      { challenge: { createdAt: 'asc' } },
+      { taskBlueprint: { createdAt: 'asc' } },
+      { id: 'asc' },
     ],
   });
 

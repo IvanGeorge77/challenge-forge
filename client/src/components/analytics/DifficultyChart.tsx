@@ -7,9 +7,9 @@ interface DifficultyChartProps {
 }
 
 const COLORS = {
-  EASY: '#22c55e',
-  MEDIUM: '#eab308',
-  HARD: '#ef4444',
+  EASY: 'var(--color-success)',
+  MEDIUM: 'var(--color-warning)',
+  HARD: 'var(--color-danger)',
 }
 
 export default function DifficultyChart({ data }: DifficultyChartProps) {

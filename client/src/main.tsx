@@ -21,7 +21,17 @@ if (!CLERK_KEY) {
 } else {
   root.render(
     <React.StrictMode>
-      <ClerkProvider publishableKey={CLERK_KEY}>
+      <ClerkProvider publishableKey={CLERK_KEY} appearance={{
+        variables: {
+          colorBackground: 'var(--color-bg-card)',
+          colorInputBackground: 'var(--color-bg-input)',
+          colorInputText: 'var(--color-text-primary)',
+          colorPrimary: 'var(--color-accent)',
+          colorText: 'var(--color-text-primary)',
+          colorTextSecondary: 'var(--color-text-secondary)',
+          colorTextOnPrimaryBackground: 'var(--color-text-inverse)',
+        },
+      }}>
         <BrowserRouter>
           <AuthProvider>
             <ToastProvider>

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { SignedIn, SignedOut, SignIn, SignUp } from '@clerk/clerk-react'
+import { Brand, ThemeToggle } from './components/layout/Brand'
 import Landing from './pages/Landing'
 import AppLayout from './components/layout/AppLayout'
 
@@ -34,7 +35,8 @@ export default function App() {
         <Route
           path="/sign-in/*"
           element={
-            <div className="min-h-screen bg-bg-primary flex items-center justify-center">
+            <div className="min-h-screen bg-bg-primary flex flex-col items-center justify-center gap-6 py-8">
+              <div className="flex w-full max-w-sm items-center justify-between px-4"><Brand/><ThemeToggle/></div>
               <SignIn
                 routing="path"
                 path="/sign-in"
@@ -52,7 +54,8 @@ export default function App() {
         <Route
           path="/sign-up/*"
           element={
-            <div className="min-h-screen bg-bg-primary flex items-center justify-center">
+            <div className="min-h-screen bg-bg-primary flex flex-col items-center justify-center gap-6 py-8">
+              <div className="flex w-full max-w-sm items-center justify-between px-4"><Brand/><ThemeToggle/></div>
               <SignUp
                 routing="path"
                 path="/sign-up"

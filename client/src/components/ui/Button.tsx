@@ -17,10 +17,10 @@ export default function Button({
   disabled,
   ...props
 }: ButtonProps) {
-  const baseStyles = 'inline-flex items-center justify-center gap-2 font-semibold rounded-lg transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+  const baseStyles = 'inline-flex items-center justify-center gap-2 font-semibold rounded-[10px] transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
 
   const variantStyles = {
-    primary: 'bg-accent text-text-inverse hover:bg-accent-hover shadow-lg shadow-accent/20 hover:shadow-accent/30',
+    primary: 'bg-accent text-text-inverse hover:bg-accent-hover shadow-sm hover:shadow-accent/30',
     secondary: 'bg-bg-elevated text-text-primary border border-border hover:border-border-hover hover:bg-bg-card-hover',
     ghost: 'text-text-secondary hover:text-text-primary hover:bg-bg-elevated',
     danger: 'bg-danger/10 text-danger border border-danger/20 hover:bg-danger/20',

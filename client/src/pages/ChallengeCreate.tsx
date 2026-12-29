@@ -126,11 +126,11 @@ export default function ChallengeCreate() {
             >
               {i < step ? '✓' : i + 1}
             </div>
-            <span className={`text-sm ${i <= step ? 'text-text-primary font-medium' : 'text-text-muted'}`}>
+            <span className={`text-sm ${i !== step ? "hidden sm:inline" : ""} ${i <= step ? 'text-text-primary font-medium' : 'text-text-muted'}`}>
               {s}
             </span>
             {i < STEPS.length - 1 && (
-              <div className={`w-12 h-[2px] mx-1 ${i < step ? 'bg-accent' : 'bg-border'}`} />
+              <div className={`w-3 sm:w-12 h-[2px] sm:mx-1 ${i < step ? 'bg-accent' : 'bg-border'}`} />
             )}
           </div>
         ))}

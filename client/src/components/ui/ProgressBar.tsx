@@ -24,13 +24,6 @@ export default function ProgressBar({
     lg: 'h-4',
   }
 
-  const getColor = () => {
-    if (percentage >= 76) return 'bg-success'
-    if (percentage >= 51) return 'bg-accent'
-    if (percentage >= 26) return 'bg-warning'
-    return 'bg-danger'
-  }
-
   return (
     <div className={`w-full ${className}`}>
       {showLabel && (
@@ -41,7 +34,7 @@ export default function ProgressBar({
       )}
       <div className={`w-full ${sizeStyles[size]} bg-bg-elevated rounded-full overflow-hidden`}>
         <div
-          className={`${sizeStyles[size]} ${getColor()} rounded-full transition-all duration-700 ease-out`}
+          className={`${sizeStyles[size]} bg-accent rounded-full transition-all duration-700 ease-out`}
           style={{ width: `${percentage}%` }}
         />
       </div>

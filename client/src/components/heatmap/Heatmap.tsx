@@ -14,10 +14,11 @@ export default function Heatmap({ data }: HeatmapProps) {
 
   return (
     <div className="w-full overflow-x-auto pb-2">
-      <div className="min-w-max flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-1">
         {data.map((entry) => (
           <div
             key={entry.date}
+            title={entry.date + " - " + Math.round(entry.completionRate) + "%"}
             className="group relative w-4 h-4 rounded-[3px] transition-colors cursor-pointer"
             style={{ backgroundColor: getHeatmapColor(entry.completionRate) }}
           >
@@ -30,7 +31,7 @@ export default function Heatmap({ data }: HeatmapProps) {
       </div>
       <div className="flex items-center gap-3 mt-3 text-[10px] text-text-muted">
         <span>Less</span>
-        {['#1a1a1a', '#ef4444', '#f97316', '#eab308', '#22c55e'].map((c) => (
+        {[0, 25, 50, 75, 100].map(getHeatmapColor).map((c) => (
           <div key={c} className="w-3 h-3 rounded-sm" style={{ backgroundColor: c }} />
         ))}
         <span>More</span>

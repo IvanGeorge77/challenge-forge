@@ -73,6 +73,7 @@ test('PostgreSQL challenge lifecycle', async t => {
       const dashboard = z.object({
         tasks: z.array(z.object({ challengeId: z.string() })),
         upcoming: z.array(z.object({ startDate: z.string() })),
+        activity: z.array(z.object({ date: z.string().date(), points: z.number(), contributed: z.boolean() })),
         missedDays: z.array(z.object({ date: z.string().date() })),
         stats: z.object({ today: z.string().date(), todayCompletion: z.number() }),
       });
@@ -84,7 +85,10 @@ test('PostgreSQL challenge lifecycle', async t => {
       assert.equal(before.missedDays.length, 1);
       const path = base + '/daily/' + one.id;
       assert.equal((await fetch(path + '/complete', { method: 'PUT' })).status, 200);
-      assert.equal((await getDashboard()).stats.todayCompletion, 50);
+      const after = await getDashboard();
+      assert.equal(after.stats.todayCompletion, 50);
+      assert.equal(new Date(after.activity[0].date).getUTCDay(), 1);
+      assert.deepEqual(after.activity.at(-1), { date: dateKey(today), points: 1, contributed: true });
       assert.equal((await fetch(path + '/uncomplete', { method: 'PUT' })).status, 200);
       assert.equal((await getDashboard()).stats.todayCompletion, 0);
     } finally {

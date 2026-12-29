@@ -1,53 +1,19 @@
-import React from 'react'
-import Badge, { DifficultyBadge } from '../ui/Badge'
-import type { Difficulty, TaskType } from '../../types'
+import type { DailyTaskInstance } from '../../types'
+import { DIFFICULTY_LABELS } from '../../lib/constants'
 
-interface TaskItemProps {
-  id?: string
-  title: string
-  completed: boolean
-  difficulty: Difficulty
-  taskType: TaskType
-  onToggle?: (id: string, completed: boolean) => void
-  disabled?: boolean
-}
-
-export default function TaskItem({
-  id,
-  title,
-  completed,
-  difficulty,
-  taskType,
-  onToggle,
-  disabled = false,
-}: TaskItemProps) {
-  return (
-    <div
-      className={`flex items-center gap-4 px-5 py-3 transition-colors ${
-        completed ? 'opacity-60 bg-bg-elevated/30' : 'hover:bg-bg-elevated/50'
-      }`}
-    >
-      {onToggle && id && (
-        <input
-          type="checkbox"
-          aria-label={title}
-          className="task-checkbox"
-          checked={completed}
-          onChange={() => onToggle(id, completed)}
-          disabled={disabled}
-        />
-      )}
-      <div className="flex-1 min-w-0">
-        <span className={`text-sm ${completed ? 'line-through text-text-muted' : 'text-text-primary'}`}>
-          {title}
-        </span>
-      </div>
-      <div className="flex items-center gap-2 flex-shrink-0">
-        <DifficultyBadge difficulty={difficulty} />
-        {taskType === 'OPTIONAL' && (
-          <Badge variant="default">Optional</Badge>
-        )}
-      </div>
-    </div>
-  )
+export default function TaskItem({ task, saving, toggle }: {
+  task: DailyTaskInstance
+  saving: boolean
+  toggle: (id: string, completed: boolean) => void
+}) {
+  const { taskBlueprint: bp, completed } = task
+  return <label className="flex min-h-12 cursor-pointer items-center gap-3.5 border-b border-border/80 py-3 last:border-0 hover:text-accent">
+    <input type="checkbox" className="task-checkbox" aria-label={bp.title} checked={completed}
+      disabled={saving} onChange={() => toggle(task.id, completed)}/>
+    <span className="min-w-0 flex-1">
+      <span className={'block text-[15px] font-medium wrap-anywhere ' + (completed ? 'text-text-muted line-through' : '')}>{bp.title}</span>
+      {!completed && <span className="block truncate text-[13px] text-text-muted">{task.challenge.name}{bp.taskType === 'OPTIONAL' && ' · Optional'}</span>}
+    </span>
+    {!completed && <span className="text-[13px] text-text-secondary">{DIFFICULTY_LABELS[bp.difficulty]}</span>}
+  </label>
 }

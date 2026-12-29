@@ -1,145 +1,84 @@
-import { Link, useLocation } from 'react-router-dom'
+import { challengeColor } from '../../lib/constants'
+import { useEffect, useState } from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
+import { Archive, Calendar, ChartNoAxesColumn, LogOut, Menu, PanelLeft, Plus, Settings, X } from 'lucide-react'
 import { useClerk } from '@clerk/clerk-react'
-import {
-  LayoutDashboard,
-  PlusCircle,
-  BarChart3,
-  User,
-  Archive,
-  Flame,
-  ChevronLeft,
-  ChevronRight,
-  LogOut,
-  X,
-} from 'lucide-react'
-import { useState } from 'react'
+import { useAuthContext } from '../../context/AuthProvider'
+import api from '../../lib/api'
+import type { Challenge } from '../../types'
+import { Brand, ThemeToggle } from './Brand'
 
-const navItems = [
-  { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { path: '/challenges/new', label: 'New Challenge', icon: PlusCircle },
-  { path: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { path: '/archive', label: 'Archive', icon: Archive },
-  { path: '/profile', label: 'Profile', icon: User },
+const items = [
+  { to: '/dashboard', label: 'Today', icon: Calendar },
+  { to: '/analytics', label: 'Analytics', icon: ChartNoAxesColumn },
+  { to: '/archive', label: 'Archive', icon: Archive },
 ]
-
-interface SidebarProps {
-  mobileOpen?: boolean
-  onMobileClose?: () => void
-}
-
-export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
-  const location = useLocation()
+export default function Sidebar() {
+  const { pathname } = useLocation()
   const { signOut } = useClerk()
-  const [collapsed, setCollapsed] = useState(false)
+  const { userName, userImageUrl, userEmail } = useAuthContext()
+  const [open, setOpen] = useState(false)
+  const [compact, setCompact] = useState(false)
+  const [challenges, setChallenges] = useState<Challenge[] | null>(null)
+  const small = compact && !open
 
-  const handleSignOut = () => {
-    signOut({ redirectUrl: '/' })
-  }
+  useEffect(() => {
+    setOpen(false)
+    let active = true
+    api.getChallenges('ACTIVE').then(list => {
+      if (active) setChallenges(list.reverse())
+    }).catch(() => { if (active) setChallenges(null) })
+    return () => { active = false }
+  }, [pathname])
 
-  const handleNavClick = () => {
-    // Close mobile sidebar on navigation
-    if (onMobileClose) onMobileClose()
-  }
+  useEffect(() => {
+    function escape(e: KeyboardEvent) { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [])
 
-  return (
-    <>
-      {/* Mobile backdrop overlay */}
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 bg-black/60 z-40 lg:hidden backdrop-blur-sm"
-          onClick={onMobileClose}
-        />
-      )}
+  const nav = ({ isActive }: { isActive: boolean }) =>
+    'flex min-h-11 items-center gap-3 rounded-xl px-3 font-medium text-[15px] ' +
+    (isActive ? 'bg-accent-muted text-accent' : 'text-text-secondary hover:bg-bg-elevated hover:text-text-primary')
 
-      <aside
-        className={`
-          h-screen flex flex-col bg-bg-secondary border-r border-border
-          transition-all duration-300 z-50
-
-          /* Desktop: sticky sidebar */
-          hidden lg:flex lg:sticky lg:top-0
-          ${collapsed ? 'lg:w-[72px]' : 'lg:w-[240px]'}
-
-          /* Mobile: slide-over drawer */
-          ${mobileOpen ? '!flex fixed top-0 left-0 w-[280px] shadow-2xl animate-slide-in' : ''}
-        `}
-      >
-        {/* Logo + Mobile close */}
-        <div className="flex items-center justify-between px-4 h-16 border-b border-border">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg gradient-accent flex items-center justify-center flex-shrink-0">
-              <Flame size={18} className="text-bg-primary" />
-            </div>
-            {(!collapsed || mobileOpen) && (
-              <span className="text-sm font-bold text-text-primary tracking-tight">
-                CHALLENGEFORGE
-              </span>
-            )}
-          </div>
-          {/* Mobile close button */}
-          {mobileOpen && (
-            <button
-              onClick={onMobileClose}
-              className="lg:hidden p-1.5 rounded-md text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
-            >
-              <X size={20} />
-            </button>
-          )}
+  return <>
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-bg-secondary px-4 lg:hidden">
+      <Brand to="/dashboard"/>
+      <button aria-expanded={open} aria-label="Open navigation" className="p-2" onClick={() => setOpen(true)}><Menu/></button>
+    </header>
+    {open && <button aria-label="Close menu" className="fixed inset-0 z-40 bg-black/45 lg:hidden" onClick={() => setOpen(false)}/>}
+    <aside className={`fixed inset-y-0 left-0 z-40 h-dvh flex-col border-r border-border bg-bg-secondary px-4 py-5 lg:sticky lg:top-0 lg:flex ${open ? 'flex' : 'hidden'} ${small ? 'w-[78px]' : 'w-[265px] lg:w-[242px] xl:w-[260px]'}`}>
+      <div className="mb-8 flex min-h-10 items-center justify-between px-1">
+        <Brand compact={small} to="/dashboard"/>
+        <button aria-label="Close navigation" className="p-1 lg:hidden" onClick={() => setOpen(false)}><X size={20}/></button>
+      </div>
+      <nav aria-label="Main" className="min-h-0 flex-1 space-y-1 overflow-y-auto" onClick={() => setOpen(false)}>
+        {items.map(({ to, icon: Icon, label }) =>
+          <NavLink key={to} to={to} title={label} aria-label={label} className={nav}>
+            <Icon size={20}/>{!small && label}
+          </NavLink>
+        )}
+        <div className="mt-6 mb-2 flex items-center justify-between border-t border-border px-2 pt-5 text-sm font-medium text-text-muted">
+          {!small && 'My challenges'}
+          <NavLink to="/challenges/new" aria-label="New challenge" title="New challenge" className="rounded-lg p-1.5 hover:bg-bg-elevated hover:text-accent"><Plus size={17}/></NavLink>
         </div>
-
-        {/* Navigation */}
-        <nav className="flex-1 py-4 px-3 space-y-1">
-          {navItems.map((item) => {
-            const isActive = location.pathname === item.path ||
-              (item.path === '/dashboard' && location.pathname.startsWith('/challenges/') && !location.pathname.includes('/new'))
-            const Icon = item.icon
-
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                onClick={handleNavClick}
-                className={`
-                  flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
-                  transition-all duration-200
-                  ${isActive
-                    ? 'bg-accent-muted text-accent'
-                    : 'text-text-muted hover:text-text-primary hover:bg-bg-elevated'
-                  }
-                `}
-                title={collapsed && !mobileOpen ? item.label : undefined}
-              >
-                <Icon size={20} className="flex-shrink-0" />
-                {(!collapsed || mobileOpen) && <span>{item.label}</span>}
-              </Link>
-            )
-          })}
-        </nav>
-
-        {/* Bottom area: Sign out + Collapse toggle */}
-        <div className="p-3 border-t border-border space-y-1">
-          {/* Sign out */}
-          <button
-            onClick={handleSignOut}
-            className={`
-              w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
-              text-text-muted hover:text-danger hover:bg-danger/10 transition-colors
-            `}
-            title={collapsed && !mobileOpen ? 'Sign out' : undefined}
-          >
-            <LogOut size={20} className="flex-shrink-0" />
-            {(!collapsed || mobileOpen) && <span>Sign out</span>}
-          </button>
-
-          {/* Collapse toggle — desktop only */}
-          <button
-            onClick={() => setCollapsed(!collapsed)}
-            className="hidden lg:flex w-full items-center justify-center p-2 rounded-lg text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
-          >
-            {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
-          </button>
-        </div>
-      </aside>
-    </>
-  )
+        {challenges?.map((c, i) => <NavLink to={`/challenges/${c.id}`} key={c.id} className={nav} title={c.name} aria-label={c.name}>
+          <span className="mx-1 size-2.5 shrink-0 rounded-full" style={{background: challengeColor(i)}}/>
+          {!small && <span className="truncate text-sm">{c.name}</span>}
+        </NavLink>)}
+        {!small && challenges?.length === 0 && <NavLink to="/challenges/new" className="block px-2 py-1 text-sm text-accent">Create a challenge</NavLink>}
+      </nav>
+      <div className={`flex items-center gap-1 border-b border-border py-3 text-text-secondary ${small ? 'flex-col' : 'justify-between px-2'}`}>
+        <ThemeToggle label={!small}/>
+        <button className="hidden p-2 hover:text-accent lg:block" aria-label="Toggle sidebar" onClick={() => setCompact(!compact)}><PanelLeft size={17}/></button>
+      </div>
+      <div className={`mt-4 flex items-center gap-2 ${small ? 'flex-col' : ''}`}>
+        <NavLink to="/profile" aria-label="Profile settings" className="flex min-w-0 flex-1 items-center gap-2.5 text-sm font-semibold hover:text-accent" onClick={() => setOpen(false)}>
+          {userImageUrl ? <img className="size-9 rounded-full" src={userImageUrl} alt=""/> : <Settings size={20}/>}
+          {!small && <span className="truncate">{userName || userEmail || 'Profile'}</span>}
+        </NavLink>
+        <button aria-label="Sign out" title="Sign out" className="p-2 text-text-muted hover:text-danger" onClick={() => signOut({ redirectUrl: '/' })}><LogOut size={17}/></button>
+      </div>
+    </aside>
+  </>
 }

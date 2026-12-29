@@ -91,7 +91,7 @@ export default function ChallengeDetail() {
       await api.createTask(id, taskForm)
       setAddTaskModal(false)
       setTaskForm({ title: '', taskType: 'MANDATORY', difficulty: 'EASY', category: 'PERSONAL' })
-      addToast('success', 'Task blueprint added')
+      addToast('success', 'Task added')
       loadChallenge()
     } catch (err) {
       addToast('error', 'Failed to add task')
@@ -186,7 +186,7 @@ export default function ChallengeDetail() {
               <p className="text-text-muted text-sm mt-1">{challenge.description}</p>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {challenge.status === 'ACTIVE' && (
               <Button
                 variant="secondary"
@@ -319,9 +319,9 @@ export default function ChallengeDetail() {
         </Card>
       )}
 
-      {/* Task Blueprints */}
+      {/* Daily tasks */}
       <div>
-        <h3 className="text-lg font-semibold mb-4">Task Blueprints</h3>
+        <h3 className="text-lg font-semibold mb-4">Daily tasks</h3>
         {challenge.taskBlueprints?.length > 0 ? (
           <div className="space-y-2">
             {challenge.taskBlueprints?.map((task) => (

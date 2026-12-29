@@ -41,14 +41,15 @@ export default function Modal({ isOpen, onClose, title, children, size = 'md' }:
       onClick={(e) => e.target === overlayRef.current && onClose()}
     >
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+      <div className="pointer-events-none absolute inset-0 bg-black/60 backdrop-blur-sm" />
 
       {/* Modal */}
-      <div className={`relative w-full ${sizeStyles[size]} glass-card p-0 animate-scale-in`}>
+      <div className={`relative max-h-[90dvh] overflow-auto w-full ${sizeStyles[size]} glass-card p-0 animate-scale-in`}>
         {title && (
           <div className="flex items-center justify-between px-6 py-4 border-b border-border">
             <h2 className="text-lg font-semibold text-text-primary">{title}</h2>
             <button
+              aria-label="Close"
               onClick={onClose}
               className="p-1 rounded-md text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
             >

@@ -105,7 +105,7 @@ export default function Profile() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 animate-fade-in">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Profile</h1>
         <div className="flex items-center gap-3">
           <Button
@@ -128,14 +128,14 @@ export default function Profile() {
       </div>
 
       {/* User info */}
-      <Card hover={false} className="flex items-center gap-6">
+      <Card hover={false} className="flex flex-wrap items-center gap-6">
         <div className="w-20 h-20 rounded-2xl gradient-accent flex items-center justify-center flex-shrink-0">
           <UserIcon size={36} className="text-bg-primary" />
         </div>
         <div>
           <h2 className="text-xl font-bold">{user.name || 'Anonymous User'}</h2>
-          <p className="text-sm text-text-muted">{user.email}</p>
-          <div className="flex items-center gap-4 mt-1">
+          <p className="text-sm text-text-muted wrap-anywhere">{user.email}</p>
+          <div className="flex flex-wrap items-center gap-4 mt-1">
             <p className="text-xs text-text-muted flex items-center gap-1">
               <Calendar size={12} />
               Member since {formatDate(user.createdAt)}

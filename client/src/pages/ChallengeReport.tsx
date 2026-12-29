@@ -180,7 +180,7 @@ export default function ChallengeReportPage() {
           <h3 className="text-sm font-semibold mb-5">Category Breakdown</h3>
           <div className="space-y-4">
             {report.categoryBreakdown.map((cat, i) => {
-              const colors = ['#84cc16', '#22c55e', '#3b82f6', '#a855f7', '#f97316', '#ef4444', '#eab308']
+              const colors = ['var(--color-accent)', 'var(--color-success)', 'var(--color-info)', 'var(--color-heatmap-3)', 'var(--color-warning)', 'var(--color-danger)', 'var(--color-warning)']
               return (
                 <div key={cat.category}>
                   <div className="flex items-center justify-between mb-1.5">

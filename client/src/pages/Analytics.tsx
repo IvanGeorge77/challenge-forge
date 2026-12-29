@@ -38,12 +38,12 @@ export default function Analytics() {
   }
 
   const difficultyColors: Record<string, string> = {
-    EASY: '#22c55e',
-    MEDIUM: '#eab308',
-    HARD: '#ef4444',
+    EASY: 'var(--color-success)',
+    MEDIUM: 'var(--color-warning)',
+    HARD: 'var(--color-danger)',
   }
 
-  const categoryColors = ['#84cc16', '#22c55e', '#3b82f6', '#a855f7', '#f97316', '#ef4444', '#eab308']
+  const categoryColors = ['var(--color-accent)', 'var(--color-success)', 'var(--color-info)', 'var(--color-heatmap-3)', 'var(--color-warning)', 'var(--color-danger)', 'var(--color-warning)']
 
   if (loading) {
     return (
@@ -161,7 +161,7 @@ export default function Analytics() {
                     <div className="flex items-center gap-2">
                       <div
                         className="w-2.5 h-2.5 rounded-full"
-                        style={{ backgroundColor: difficultyColors[diff.difficulty] || '#84cc16' }}
+                        style={{ backgroundColor: difficultyColors[diff.difficulty] || 'var(--color-accent)' }}
                       />
                       <span className="text-sm text-text-secondary">
                         {diff.difficulty.charAt(0) + diff.difficulty.slice(1).toLowerCase()}
@@ -174,7 +174,7 @@ export default function Analytics() {
                       className="h-full rounded-full transition-all duration-1000"
                       style={{
                         width: `${diff.completionRate}%`,
-                        backgroundColor: difficultyColors[diff.difficulty] || '#84cc16',
+                        backgroundColor: difficultyColors[diff.difficulty] || 'var(--color-accent)',
                       }}
                     />
                   </div>

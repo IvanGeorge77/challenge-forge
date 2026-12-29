@@ -67,10 +67,10 @@ function ToastContainer({
   }
 
   const colorMap: Record<ToastType, string> = {
-    success: 'border-success/40 bg-success/10 text-success',
-    error: 'border-danger/40 bg-danger/10 text-danger',
-    info: 'border-info/40 bg-info/10 text-info',
-    warning: 'border-warning/40 bg-warning/10 text-warning',
+    success: 'border-success/40  text-success',
+    error: 'border-danger/40  text-danger',
+    info: 'border-info/40  text-info',
+    warning: 'border-warning/40  text-warning',
   }
 
   return (
@@ -79,7 +79,7 @@ function ToastContainer({
         <div
           key={toast.id}
           className={`
-            flex items-center gap-3 px-4 py-3 rounded-xl border backdrop-blur-sm
+            flex items-center gap-3 px-4 py-3 rounded-xl border bg-bg-card
             animate-slide-up shadow-2xl cursor-pointer
             ${colorMap[toast.type]}
           `}

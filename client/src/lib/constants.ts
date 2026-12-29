@@ -13,9 +13,9 @@ export const DIFFICULTY_POINTS: Record<Difficulty, number> = {
 }
 
 export const DIFFICULTY_COLORS: Record<Difficulty, string> = {
-  EASY: '#22c55e',
-  MEDIUM: '#eab308',
-  HARD: '#ef4444',
+  EASY: 'var(--color-success)',
+  MEDIUM: 'var(--color-warning)',
+  HARD: 'var(--color-danger)',
 }
 
 export const CATEGORY_LABELS: Record<Category, string> = {
@@ -80,4 +80,7 @@ export function lastDay(endDate: string) {
   const day = new Date(endDate)
   day.setUTCDate(day.getUTCDate() - 1)
   return day.toISOString().slice(0, 10)
+}
+export function challengeColor(index: number) {
+  return ['var(--color-accent)', 'var(--color-success)', 'var(--color-warning)', 'var(--color-info)'][index % 4]
 }

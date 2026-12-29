@@ -8,11 +8,11 @@ interface CardProps {
   onClick?: () => void
 }
 
-export default function Card({ children, className = '', hover = true, glow = false, onClick }: CardProps) {
+export default function Card({ children, className = '', hover = false, glow = false, onClick }: CardProps) {
   return (
     <div
       className={`
-        glass-card p-6
+        glass-card p-4 sm:p-6
         ${hover ? 'hover:translate-y-[-2px] hover:shadow-lg' : ''}
         ${glow ? 'animate-pulse-glow' : ''}
         ${onClick ? 'cursor-pointer' : ''}
@@ -43,7 +43,7 @@ export function StatCard({
   return (
     <Card className={className}>
       <div className="flex items-start justify-between mb-2">
-        <span className="text-text-muted text-xs font-medium uppercase tracking-wider">{label}</span>
+        <span className="text-text-muted text-sm font-medium">{label}</span>
         {icon && <span className="text-accent">{icon}</span>}
       </div>
       <div className="flex items-end gap-2">

@@ -2,13 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="/forge.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="ChallengeForge — Build consistency through time-bound challenges. Track daily progress, maintain streaks, and visualize your productivity." />
+    <script>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('forge-theme') === 'light' ? 'light' : 'dark'
+      } catch {}
+    </script>
     <title>ChallengeForge — Build Consistency. One Day at a Time.</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   </head>
   <body>
     <div id="root"></div>
