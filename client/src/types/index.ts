@@ -206,7 +206,8 @@ export interface ChallengeReport {
 export interface CreateChallengeForm {
   name: string;
   description?: string;
-  duration: '15' | '30' | '60' | '90';
+  duration: '7' | '15' | '30' | '60' | '90' | 'custom';
+  endDate?: string;
   startDate: string;
   tasks: CreateTaskForm[];
 }

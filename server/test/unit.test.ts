@@ -41,6 +41,12 @@ test('rejects impossible dates and blank challenge names', () => {
   const form = { name: 'Read', duration: '15', startDate: '2026-02-28',
     tasks: [{ title: 'Book', taskType: 'MANDATORY' }] };
   assert.ok(createChallengeSchema.safeParse(form).success);
+  assert.ok(createChallengeSchema.safeParse({ ...form, duration: '7' }).success);
+  const custom = { ...form, duration: 'custom' };
+  assert.ok(createChallengeSchema.safeParse({ ...custom, endDate: form.startDate }).success);
+  assert.ok(!createChallengeSchema.safeParse(custom).success);
+  assert.ok(!createChallengeSchema.safeParse({ ...custom, endDate: '2026-02-27' }).success);
+  assert.ok(!createChallengeSchema.safeParse({ ...custom, endDate: '2026-02-30' }).success);
   assert.ok(!createChallengeSchema.safeParse({ ...form, startDate: '2026-02-30' }).success);
   assert.ok(!createChallengeSchema.safeParse({ ...form, name: ' ' }).success);
 });

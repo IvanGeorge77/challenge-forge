@@ -7,7 +7,7 @@ import { useAuthContext } from '../context/AuthProvider'
 
 const tasks = ['Read 20 pages', 'Practice for 30 minutes', 'Write a short reflection']
 const features = [
-  { icon: CalendarDays, title: 'Pick a finish line', text: 'Choose 15, 30, 60 or 90 days. Set a start date and decide which tasks count toward your streak.' },
+  { icon: CalendarDays, title: 'Pick a finish line', text: 'Choose 7, 15, 30, 60 or 90 days, or pick your own dates. Decide which tasks count toward your streak.' },
   { icon: ShieldCheck, title: 'Keep your streak', text: 'Check off required tasks each day. If you miss a day, use a grace day to keep your challenge streak going.' },
   { icon: ChartNoAxesColumn, title: 'See what worked', text: 'Spot patterns on your activity calendar and review a personal report when your challenge ends.' },
 ]

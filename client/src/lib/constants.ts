@@ -44,10 +44,12 @@ export const TASK_TYPE_LABELS: Record<TaskType, string> = {
 }
 
 export const DURATION_OPTIONS = [
+  { value: '7', label: '7 Days', description: 'One week' },
   { value: '15', label: '15 Days', description: 'Quick sprint' },
   { value: '30', label: '30 Days', description: 'One month challenge' },
   { value: '60', label: '60 Days', description: 'Build strong habits' },
-  { value: '90', label: '90 Days', description: 'Life-changing commitment' },
+  { value: '90', label: '90 Days', description: 'Long-term commitment' },
+  { value: 'custom', label: 'Custom', description: 'Pick your dates' },
 ] as const
 
 export function getHeatmapColor(rate: number): string {

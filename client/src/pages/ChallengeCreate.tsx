@@ -90,8 +90,15 @@ export default function ChallengeCreate() {
     }
   }
 
+  const custom = form.duration === 'custom'
+  const days = custom
+    ? (Date.parse(form.endDate ?? '') - Date.parse(form.startDate)) / 86400000 + 1
+    : Number(form.duration)
+  const durationLabel = days === 1 ? '1 day' : days + ' days'
+
   function canProceed() {
-    if (step === 0) return form.name.trim().length > 0 && !!form.startDate
+    if (step === 0) return form.name.trim().length > 0 && form.startDate.length === 10 &&
+      (!custom || (form.endDate?.length === 10 && days >= 1))
     if (step === 1) return form.tasks.length > 0
     return true
   }
@@ -154,10 +161,11 @@ export default function ChallengeCreate() {
 
           <div>
             <label className="block text-sm font-medium text-text-secondary mb-3">Duration</label>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {DURATION_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
+                  aria-pressed={form.duration === opt.value}
                   onClick={() => setForm({ ...form, duration: opt.value })}
                   className={`p-4 rounded-lg border text-left transition-all ${
                     form.duration === opt.value
@@ -175,12 +183,22 @@ export default function ChallengeCreate() {
             </div>
           </div>
 
-          <Input
-            label="Start Date"
-            type="date"
-            value={form.startDate}
-            onChange={(e) => setForm({ ...form, startDate: e.target.value })}
-          />
+          <div className={custom ? 'grid gap-4 sm:grid-cols-2' : ''}>
+            <Input
+              label="Start Date" aria-label="Start Date" type="date" max="9999-12-31"
+              value={form.startDate}
+              onChange={e => setForm({ ...form, startDate: e.target.value })}
+            />
+            {custom && <Input
+              label="End Date" aria-label="End Date" type="date" min={form.startDate} max="9999-12-31"
+              value={form.endDate ?? ''}
+              error={form.endDate && form.startDate && days < 1 ? 'Choose the start date or a later day.' : undefined}
+              onChange={e => setForm({ ...form, endDate: e.target.value })}
+            />}
+          </div>
+          {custom && <p aria-live="polite" className="text-sm text-text-secondary">
+            {days > 0 ? durationLabel + ' total. ' : ''}Both dates are included.
+          </p>}
         </Card>
       )}
 
@@ -274,14 +292,14 @@ export default function ChallengeCreate() {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid gap-4 sm:grid-cols-3">
             <div className="p-3 rounded-lg bg-bg-elevated">
               <p className="text-xs text-text-muted">Duration</p>
-              <p className="text-lg font-bold">{form.duration} days</p>
+              <p className="text-lg font-bold">{durationLabel}</p>
             </div>
             <div className="p-3 rounded-lg bg-bg-elevated">
-              <p className="text-xs text-text-muted">Start Date</p>
-              <p className="text-lg font-bold">{form.startDate}</p>
+              <p className="text-xs text-text-muted">{custom ? 'Date Range' : 'Start Date'}</p>
+              <p className="text-lg font-bold">{form.startDate}{custom && ' to ' + form.endDate}</p>
             </div>
             <div className="p-3 rounded-lg bg-bg-elevated">
               <p className="text-xs text-text-muted">Total Tasks</p>

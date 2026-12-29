@@ -11,9 +11,13 @@ import { createTaskSchema } from './task.service';
 export const createChallengeSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100),
   description: z.string().max(500).optional(),
-  duration: z.enum(['15', '30', '60', '90']),
   startDate: z.string().date().or(z.string().datetime()),
   tasks: z.array(createTaskSchema).min(1, 'At least one task is required'),
+}).and(z.discriminatedUnion('duration', [
+  z.object({ duration: z.enum(['7', '15', '30', '60', '90']) }),
+  z.object({ duration: z.literal('custom'), endDate: z.string().date() }),
+])).refine(data => data.duration !== 'custom' || data.endDate >= data.startDate.slice(0, 10), {
+  path: ['endDate'], message: 'End date must be on or after the start date',
 });
 
 export const updateChallengeSchema = z.object({
@@ -28,9 +32,11 @@ export async function createChallenge(
   userId: string,
   data: z.infer<typeof createChallengeSchema>
 ) {
-  const duration = parseInt(data.duration);
   const startDate = new Date(data.startDate.slice(0, 10));
-  const endDate = shift(startDate, duration);
+  // The picker includes the final day. Scheduling uses an exclusive upper bound.
+  const endDate = data.duration === 'custom'
+    ? shift(new Date(data.endDate), 1)
+    : shift(startDate, Number(data.duration));
 
   return withUser(userId, async (tx, today) => {
     const challenge = await tx.challenge.create({

@@ -35,6 +35,15 @@ test('PostgreSQL challenge lifecycle', async t => {
     await prisma.$disconnect();
   });
 
+  await t.test('a week and an inclusive custom range have the same scheduling boundary', async () => {
+    const startDate = dateKey(shift(today, 1));
+    for (const range of [{ duration: '7' }, { duration: 'custom', endDate: dateKey(shift(today, 7)) }] as const) {
+      const created = await createChallenge(id, { ...form, ...range, startDate, tasks: [task] });
+      assert.equal(dateKey(created.endDate), dateKey(shift(today, 8)));
+      await deleteChallenge(created.id, id);
+    }
+  });
+
   const c = await createChallenge(id, { ...form, tasks: [task, { ...task, title: 'Review' }] });
   const stats = () => getOverviewStats(id, today);
   const [group] = await getTodayTasks(id, today);
