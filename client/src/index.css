@@ -121,3 +121,20 @@ a.glass-card:hover, a:hover > .glass-card { background:var(--color-bg-card-hover
 .primary-action { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:11px 17px; border-radius:10px;
   font-size:14px; font-weight:630; background:var(--color-accent); color:var(--color-text-inverse); }
 .primary-action:hover { background:var(--color-accent-hover); }
+
+/* Clerk's social buttons otherwise use a fixed dark label in both themes. */
+#root .cl-socialButtonsBlockButton {
+  background-color: var(--color-bg-input);
+  border: 1px solid var(--color-border-hover);
+}
+#root .cl-socialButtonsBlockButton,
+#root .cl-socialButtonsBlockButtonText {
+  color: var(--color-text-primary);
+}
+#root .cl-socialButtonsBlockButton:hover {
+  background-color: var(--color-bg-elevated);
+}
+#root .cl-socialButtonsBlockButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
