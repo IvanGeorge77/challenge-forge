@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, ReactNode } from 'react'
+import { createContext, useContext, useLayoutEffect, ReactNode } from 'react'
 import { useAuth, useUser } from '@clerk/clerk-react'
 import api from '../lib/api'
 
@@ -25,10 +25,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { user } = useUser()
 
   // Wire the Clerk token getter into the API client
-  useEffect(() => {
-    if (isLoaded && isSignedIn) {
-      api.setTokenGetter(() => getToken())
-    }
+  useLayoutEffect(() => {
+    api.setTokenGetter(isLoaded && isSignedIn ? () => getToken() : null)
+    return () => api.setTokenGetter(null)
   }, [isLoaded, isSignedIn, getToken])
 
   return (

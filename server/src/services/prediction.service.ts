@@ -1,4 +1,5 @@
-import { subDays, startOfDay } from 'date-fns';
+import { shift } from '../utils/calendar';
+import { AppError } from '../utils/errors';
 import prisma from '../utils/prisma';
 
 // ============ PREDICTION ENGINE (Rule-based V1) ============
@@ -25,18 +26,18 @@ export interface PredictionResult {
  */
 export async function predictChallengeCompletion(
   challengeId: string,
-  userId: string
+  userId: string,
+  today: Date
 ): Promise<PredictionResult> {
   const challenge = await prisma.challenge.findFirst({
     where: { id: challengeId, userId },
   });
 
   if (!challenge) {
-    throw new Error('Challenge not found');
+    throw new AppError('Challenge not found', 404);
   }
 
-  const today = startOfDay(new Date());
-  const last7Start = subDays(today, 7);
+  const last7Start = shift(today, -6);
 
   // Get all daily stats
   const allStats = await prisma.dailyStats.findMany({

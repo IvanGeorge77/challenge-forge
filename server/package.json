@@ -5,7 +5,10 @@
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc",
+    "build": "tsc --noEmitOnError",
+    "check": "tsc -p tsconfig.check.json",
+    "test": "tsx --test test/unit.test.ts",
+    "test:db": "tsx --test test/postgres.test.ts",
     "start": "node dist/server.js",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",

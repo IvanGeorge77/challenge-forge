@@ -26,7 +26,7 @@ import Select from '../components/ui/Select'
 import Heatmap from '../components/heatmap/Heatmap'
 import api from '../lib/api'
 import { useToast } from '../context/ToastContext'
-import { formatDate, CATEGORY_LABELS } from '../lib/constants'
+import { lastDay, formatDate, CATEGORY_LABELS } from '../lib/constants'
 import type { Challenge, HeatmapEntry, PredictionResult, TaskType, Difficulty, Category } from '../types'
 
 const DIFFICULTY_OPTIONS = [
@@ -99,6 +99,7 @@ export default function ChallengeDetail() {
   }
 
   async function handleDeleteTask(taskId: string) {
+    if (!window.confirm('Delete this task and all its past completions? This changes your score and streaks.')) return
     try {
       await api.deleteTask(taskId)
       addToast('success', 'Task removed')
@@ -121,12 +122,9 @@ export default function ChallengeDetail() {
 
   async function handleArchiveChallenge() {
     if (!id || !challenge) return
+    if (!window.confirm('Archive this challenge? Daily tracking will stop permanently. Past activity will remain in your archive.')) return
     try {
-      await api.updateChallenge(id, {
-        name: challenge.name,  // required field
-      })
-      // The update endpoint doesn't support status change directly.
-      // For now, we just navigate to archive.
+      await api.updateChallenge(id, { status: 'ARCHIVED' })
       addToast('info', 'Challenge archived')
       navigate('/archive')
     } catch (err) {
@@ -178,7 +176,7 @@ export default function ChallengeDetail() {
           <ArrowLeft size={16} />
           Back to Dashboard
         </Link>
-        <div className="flex items-start justify-between">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-3">
               <h1 className="text-2xl font-bold">{challenge.name}</h1>
@@ -197,6 +195,11 @@ export default function ChallengeDetail() {
                 onClick={() => setAddTaskModal(true)}
               >
                 Add Task
+              </Button>
+            )}
+            {challenge.status === 'ACTIVE' && (
+              <Button variant="outline" size="sm" icon={<Archive size={16} />} onClick={handleArchiveChallenge}>
+                Archive
               </Button>
             )}
             {challenge.status === 'COMPLETED' && (
@@ -259,7 +262,7 @@ export default function ChallengeDetail() {
             <div className="flex items-center gap-4 text-sm">
               <span className="flex items-center gap-1.5 text-text-muted">
                 <Calendar size={14} />
-                {formatDate(challenge.startDate)} — {formatDate(challenge.endDate)}
+                {formatDate(challenge.startDate)} — {formatDate(lastDay(challenge.endDate))}
               </span>
             </div>
             <span className="text-sm text-text-muted">
@@ -331,8 +334,9 @@ export default function ChallengeDetail() {
                     {task.taskType === 'MANDATORY' ? 'Mandatory' : 'Optional'}
                   </Badge>
                 </div>
-                {challenge.status === 'ACTIVE' && (
+                {challenge.status === 'ACTIVE' && challenge.taskBlueprints.length > 1 && (
                   <button
+                    aria-label={`Delete ${task.title}`}
                     onClick={() => handleDeleteTask(task.id)}
                     className="p-1.5 rounded-md text-text-muted hover:text-danger hover:bg-danger/10 transition-colors flex-shrink-0"
                   >

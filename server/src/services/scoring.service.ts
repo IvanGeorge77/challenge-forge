@@ -1,122 +1,41 @@
-import prisma from '../utils/prisma';
-import { Difficulty } from '@prisma/client';
+import type { Difficulty, DailyStats } from '@prisma/client';
+import { daysBetween } from '../utils/calendar';
 
-// ============ POINT VALUES ============
+const points = { EASY: 1, MEDIUM: 2, HARD: 3 };
+export const getPoints = (difficulty: Difficulty) => points[difficulty];
 
-const DIFFICULTY_POINTS: Record<Difficulty, number> = {
-  EASY: 1,
-  MEDIUM: 2,
-  HARD: 3,
-};
-
-// ============ BONUS POINTS ============
-
-const BONUSES = {
-  CHALLENGE_COMPLETE: 25,
-  STREAK_7_DAY: 15,
-  PERFECT_WEEK: 10,
-  STREAK_30_DAY: 50,
-};
-
-// ============ SERVICE ============
-
-/**
- * Calculate points for a difficulty level.
- */
-export function getPoints(difficulty: Difficulty): number {
-  return DIFFICULTY_POINTS[difficulty];
+// A day still in progress doesn't break yesterday's streak. Gaps do.
+export function streaks(dates: Date[], today: Date) {
+  const ordered = [...new Set(dates.filter(d => d <= today).map(Number))].sort((a, b) => a - b);
+  let current = 0;
+  let longest = 0;
+  let previous: Date | undefined;
+  let weeks = 0;
+  for (const timestamp of ordered) {
+    const date = new Date(timestamp);
+    current = previous && daysBetween(date, previous) === 1 ? current + 1 : 1;
+    if (current % 7 === 0) weeks++;
+    longest = Math.max(longest, current);
+    previous = date;
+  }
+  if (!previous || daysBetween(today, previous) > 1) current = 0;
+  return { current, longest, weeks };
 }
 
-/**
- * Check and apply milestone bonuses for a challenge.
- * Called after streak recalculation.
- */
-export async function checkAndApplyBonuses(challengeId: string, userId: string) {
-  const challenge = await prisma.challenge.findFirst({
-    where: { id: challengeId, userId },
-  });
+type Day = Pick<DailyStats, 'date' | 'streakContributed' | 'graceDayUsed' | 'score'>;
 
-  if (!challenge) return 0;
-
-  let bonusPoints = 0;
-
-  // 7-day streak bonus
-  if (challenge.currentStreak === 7) {
-    bonusPoints += BONUSES.STREAK_7_DAY;
-  }
-
-  // 30-day streak bonus
-  if (challenge.currentStreak === 30) {
-    bonusPoints += BONUSES.STREAK_30_DAY;
-  }
-
-  // Perfect week: check last 7 daily stats
-  const last7Stats = await prisma.dailyStats.findMany({
-    where: { challengeId },
-    orderBy: { date: 'desc' },
-    take: 7,
-  });
-
-  if (
-    last7Stats.length === 7 &&
-    last7Stats.every((s) => s.completionRate === 100)
-  ) {
-    bonusPoints += BONUSES.PERFECT_WEEK;
-  }
-
-  // Challenge completion bonus
-  if (challenge.status === 'COMPLETED') {
-    bonusPoints += BONUSES.CHALLENGE_COMPLETE;
-  }
-
-  // Apply bonus to user productivity score
-  if (bonusPoints > 0) {
-    await prisma.user.update({
-      where: { id: userId },
-      data: {
-        productivityScore: { increment: bonusPoints },
-      },
-    });
-  }
-
-  return bonusPoints;
-}
-
-/**
- * Recalculate the total productivity score for a user from scratch.
- */
-export async function recalculateProductivityScore(userId: string) {
-  // Sum all points earned from completed tasks
-  const taskPoints = await prisma.dailyTaskInstance.aggregate({
-    where: { userId, completed: true },
-    _sum: { pointsEarned: true },
-  });
-
-  const totalTaskPoints = taskPoints._sum.pointsEarned ?? 0;
-
-  // Count milestones
-  const challenges = await prisma.challenge.findMany({
-    where: { userId },
-    select: {
-      longestStreak: true,
-      status: true,
-    },
-  });
-
-  let bonusTotal = 0;
-
-  for (const c of challenges) {
-    if (c.status === 'COMPLETED') bonusTotal += BONUSES.CHALLENGE_COMPLETE;
-    if (c.longestStreak >= 7) bonusTotal += BONUSES.STREAK_7_DAY;
-    if (c.longestStreak >= 30) bonusTotal += BONUSES.STREAK_30_DAY;
-  }
-
-  const totalScore = totalTaskPoints + bonusTotal;
-
-  await prisma.user.update({
-    where: { id: userId },
-    data: { productivityScore: totalScore },
-  });
-
-  return totalScore;
+// Derive awards from history. Retries and undo need no special compensation.
+export function challengeTotals(stats: Day[], today: Date, completed: boolean) {
+  const perfect = stats.filter(s => s.streakContributed && !s.graceDayUsed);
+  const { weeks } = streaks(perfect.map(s => s.date), today);
+  const { current, longest } = streaks(
+    stats.filter(s => s.streakContributed || s.graceDayUsed).map(s => s.date), today
+  );
+  const bonus = (longest >= 7 ? 15 : 0) + (longest >= 30 ? 50 : 0)
+    + weeks * 10 + (completed ? 25 : 0);
+  return {
+    currentStreak: current,
+    longestStreak: longest,
+    score: stats.reduce((sum, s) => sum + s.score, bonus),
+  };
 }

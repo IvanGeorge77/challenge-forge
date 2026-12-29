@@ -1,73 +1,45 @@
-import { Router, Response, NextFunction } from 'express';
-import { requireAuth, AuthenticatedRequest } from '../middleware/auth';
+import { Router } from 'express';
 import {
   getTodayTasks,
-  completeTask,
-  uncompleteTask,
+  setTaskCompleted,
 } from '../services/daily.service';
-import { checkMissedDays } from '../services/streak.service';
+import { getDashboard } from '../services/dashboard.service';
 
 const router = Router();
-
-router.use(requireAuth as any);
 
 // GET /api/daily — Get all tasks for today (across all challenges)
 router.get(
   '/',
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const tasks = await getTodayTasks(req.user!.id);
-      const missedDays = await checkMissedDays(req.user!.id);
-
-      res.json({
-        tasks,
-        missedDays, // For grace day prompt
-      });
-    } catch (error) {
-      next(error);
-    }
+  async (req, res) => {
+    const { id, today } = req.user;
+    res.json(await getDashboard(id, today));
   }
 );
 
 // GET /api/daily/:challengeId — Get today's tasks for a specific challenge
 router.get(
   '/:challengeId',
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const tasks = await getTodayTasks(req.user!.id, req.params.challengeId);
-      res.json({ tasks });
-    } catch (error) {
-      next(error);
-    }
+  async (req, res) => {
+    const tasks = await getTodayTasks(req.user.id, req.user.today, req.params.challengeId);
+    res.json({ tasks, missedDays: [] });
   }
 );
 
 // PUT /api/daily/:instanceId/complete — Mark task as completed
 router.put(
   '/:instanceId/complete',
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const instance = await completeTask(req.params.instanceId, req.user!.id);
-      res.json(instance);
-    } catch (error) {
-      next(error);
-    }
+  async (req, res) => {
+    const instance = await setTaskCompleted(req.params.instanceId, req.user.id, true);
+    res.json(instance);
   }
 );
 
 // PUT /api/daily/:instanceId/uncomplete — Unmark task
 router.put(
   '/:instanceId/uncomplete',
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const instance = await uncompleteTask(
-        req.params.instanceId,
-        req.user!.id
-      );
-      res.json(instance);
-    } catch (error) {
-      next(error);
-    }
+  async (req, res) => {
+    const instance = await setTaskCompleted(req.params.instanceId, req.user.id, false);
+    res.json(instance);
   }
 );
 

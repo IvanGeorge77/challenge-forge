@@ -1,47 +1,16 @@
+import type { Tx } from './progress.service';
 import prisma from '../utils/prisma';
-import { startOfDay } from 'date-fns';
-import { generateDailyInstancesForDate, getDifficultyPoints } from './challenge.service';
-import { computeDailyStats } from './stats.service';
-import { recalculateStreak, updateGlobalStreak } from './streak.service';
-import { checkAndApplyBonuses } from './scoring.service';
+import { AppError } from '../utils/errors';
+import { getPoints } from './scoring.service';
+import { refreshDays, refreshTotals, withUser } from './progress.service';
 
-// ============ SERVICE ============
-
-/**
- * Get all tasks for today across all active challenges (or a specific one).
- * Lazily generates daily instances if they don't exist yet.
- */
-export async function getTodayTasks(userId: string, challengeId?: string) {
-  const today = startOfDay(new Date());
-
-  // Get active challenges
-  const where: any = { userId, status: 'ACTIVE' };
-  if (challengeId) {
-    where.id = challengeId;
-  }
-
-  const challenges = await prisma.challenge.findMany({
-    where,
-    include: {
-      taskBlueprints: true,
-    },
-  });
-
-  // Filter to challenges that span today
-  const activeChallenges = challenges.filter(
-    (c) => c.startDate <= today && c.endDate > today
-  );
-
-  // Ensure daily instances exist for today
-  for (const challenge of activeChallenges) {
-    await generateDailyInstancesForDate(challenge.id, userId, today);
-  }
-
+export async function getTodayTasks(userId: string, today: Date, challengeId?: string, db: Tx = prisma) {
   // Fetch today's instances with blueprint details
-  const instances = await prisma.dailyTaskInstance.findMany({
+  const instances = await db.dailyTaskInstance.findMany({
     where: {
       userId,
       date: today,
+      challenge: { status: 'ACTIVE', startDate: { lte: today }, endDate: { gt: today } },
       ...(challengeId ? { challengeId } : {}),
     },
     include: {
@@ -102,122 +71,35 @@ export async function getTodayTasks(userId: string, challengeId?: string) {
   for (const group of Object.values(grouped)) {
     group.completionRate = group.mandatoryTotal > 0
       ? Math.round((group.mandatoryCompleted / group.mandatoryTotal) * 100)
-      : 100;
+      : 0;
   }
 
   return Object.values(grouped);
 }
 
-/**
- * Mark a task instance as completed.
- * Wires all downstream services: stats → streak → global streak → bonus scoring.
- */
-export async function completeTask(instanceId: string, userId: string) {
-  const instance = await prisma.dailyTaskInstance.findFirst({
-    where: { id: instanceId, userId },
-    include: {
-      taskBlueprint: true,
-    },
-  });
-
-  if (!instance) {
-    throw new Error('Task instance not found');
-  }
-
-  if (instance.completed) {
-    return instance; // Already completed
-  }
-
-  const points = getDifficultyPoints(instance.taskBlueprint.difficulty);
-
-  const updated = await prisma.dailyTaskInstance.update({
-    where: { id: instanceId },
-    data: {
-      completed: true,
-      completedAt: new Date(),
-      pointsEarned: points,
-    },
-    include: {
-      taskBlueprint: {
-        select: {
-          title: true,
-          taskType: true,
-          difficulty: true,
-          category: true,
-        },
+export function setTaskCompleted(instanceId: string, userId: string, completed: boolean) {
+  return withUser(userId, async (tx, today) => {
+    const instance = await tx.dailyTaskInstance.findFirst({
+      where: { id: instanceId, userId },
+      include: { taskBlueprint: true, challenge: true },
+    });
+    if (!instance) throw new AppError('Task instance not found', 404);
+    const { challenge, challengeId, date } = instance;
+    if (+date !== +today || challenge.status !== 'ACTIVE' ||
+        challenge.startDate > today || challenge.endDate <= today) {
+      throw new AppError("Only today's active tasks can be changed", 409);
+    }
+    if (instance.completed === completed) return instance;
+    const result = await tx.dailyTaskInstance.update({
+      where: { id: instanceId },
+      data: {
+        completed, completedAt: completed ? new Date() : null,
+        pointsEarned: completed ? getPoints(instance.taskBlueprint.difficulty) : 0,
       },
-    },
+      include: { taskBlueprint: true, challenge: true },
+    });
+    await refreshDays(tx, challengeId, [date]);
+    await refreshTotals(tx, userId, today);
+    return result;
   });
-
-  // Update user productivity score with task points
-  await prisma.user.update({
-    where: { id: userId },
-    data: {
-      productivityScore: { increment: points },
-    },
-  });
-
-  // Recalculate daily stats → streak → global streak → bonuses
-  await computeDailyStats(instance.challengeId, instance.date);
-  await recalculateStreak(instance.challengeId);
-  await updateGlobalStreak(userId);
-  await checkAndApplyBonuses(instance.challengeId, userId);
-
-  return updated;
-}
-
-/**
- * Unmark a task instance as completed.
- * Recalculates all downstream services.
- */
-export async function uncompleteTask(instanceId: string, userId: string) {
-  const instance = await prisma.dailyTaskInstance.findFirst({
-    where: { id: instanceId, userId },
-    include: {
-      taskBlueprint: true,
-    },
-  });
-
-  if (!instance) {
-    throw new Error('Task instance not found');
-  }
-
-  if (!instance.completed) {
-    return instance; // Already not completed
-  }
-
-  const updated = await prisma.dailyTaskInstance.update({
-    where: { id: instanceId },
-    data: {
-      completed: false,
-      completedAt: null,
-      pointsEarned: 0,
-    },
-    include: {
-      taskBlueprint: {
-        select: {
-          title: true,
-          taskType: true,
-          difficulty: true,
-          category: true,
-        },
-      },
-    },
-  });
-
-  // Deduct the points from user's productivity score
-  const points = getDifficultyPoints(instance.taskBlueprint.difficulty);
-  await prisma.user.update({
-    where: { id: userId },
-    data: {
-      productivityScore: { decrement: points },
-    },
-  });
-
-  // Recalculate daily stats → streak → global streak
-  await computeDailyStats(instance.challengeId, instance.date);
-  await recalculateStreak(instance.challengeId);
-  await updateGlobalStreak(userId);
-
-  return updated;
 }

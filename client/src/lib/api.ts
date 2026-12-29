@@ -1,6 +1,8 @@
 import type {
   Challenge,
-  DailyTaskGroup,
+  DashboardData,
+  TaskBlueprint,
+  DailyTaskInstance,
   OverviewStats,
   HeatmapEntry,
   CategoryBreakdown,
@@ -28,7 +30,7 @@ class ApiClient {
     this.baseUrl = baseUrl;
   }
 
-  setTokenGetter(getter: () => Promise<string | null>) {
+  setTokenGetter(getter: (() => Promise<string | null>) | null) {
     this.getToken = getter;
   }
 
@@ -56,7 +58,7 @@ class ApiClient {
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({ error: 'Request failed' }));
-      throw new Error(error.error || error.message || `HTTP ${response.status}`);
+      throw new Error(error.details?.[0]?.message || error.error || error.message || `HTTP ${response.status}`);
     }
 
     if (response.status === 204) {
@@ -80,7 +82,7 @@ class ApiClient {
     return this.request<Challenge>('/challenges', { method: 'POST', body: data });
   }
 
-  async updateChallenge(id: string, data: Partial<CreateChallengeForm>) {
+  async updateChallenge(id: string, data: Partial<Pick<Challenge, 'name' | 'description'>> & { status?: 'ARCHIVED' }) {
     return this.request<Challenge>(`/challenges/${id}`, { method: 'PUT', body: data });
   }
 
@@ -90,18 +92,18 @@ class ApiClient {
 
   // ========== TASKS ==========
   async getTasks(challengeId: string) {
-    return this.request<any[]>(`/challenges/${challengeId}/tasks`);
+    return this.request<TaskBlueprint[]>(`/challenges/${challengeId}/tasks`);
   }
 
   async createTask(challengeId: string, data: CreateTaskForm) {
-    return this.request<any>(`/challenges/${challengeId}/tasks`, {
+    return this.request<TaskBlueprint>(`/challenges/${challengeId}/tasks`, {
       method: 'POST',
       body: data,
     });
   }
 
-  async updateTask(taskId: string, data: Partial<CreateTaskForm>) {
-    return this.request<any>(`/challenges/tasks/${taskId}`, {
+  async updateTask(taskId: string, data: Partial<Omit<CreateTaskForm, 'taskType'>>) {
+    return this.request<TaskBlueprint>(`/challenges/tasks/${taskId}`, {
       method: 'PUT',
       body: data,
     });
@@ -112,17 +114,16 @@ class ApiClient {
   }
 
   // ========== DAILY ==========
-  async getDailyTasks(challengeId?: string) {
-    const path = challengeId ? `/daily/${challengeId}` : '/daily';
-    return this.request<{ tasks: DailyTaskGroup[], missedDays: any[] }>(path);
+  async getDashboard() {
+    return this.request<DashboardData>('/daily');
   }
 
   async completeTask(instanceId: string) {
-    return this.request<void>(`/daily/${instanceId}/complete`, { method: 'PUT' });
+    return this.request<DailyTaskInstance>(`/daily/${instanceId}/complete`, { method: 'PUT' });
   }
 
   async uncompleteTask(instanceId: string) {
-    return this.request<void>(`/daily/${instanceId}/uncomplete`, { method: 'PUT' });
+    return this.request<DailyTaskInstance>(`/daily/${instanceId}/uncomplete`, { method: 'PUT' });
   }
 
   // ========== STATS ==========
@@ -143,7 +144,7 @@ class ApiClient {
   }
 
   async applyGraceDay(challengeId: string, date: string) {
-    return this.request<void>(`/stats/challenge/${challengeId}/grace-day`, {
+    return this.request<Pick<Challenge, 'currentStreak' | 'longestStreak' | 'graceDaysUsed' | 'graceDaysTotal'>>(`/stats/challenge/${challengeId}/grace-day`, {
       method: 'POST',
       body: { date },
     });
@@ -164,7 +165,7 @@ class ApiClient {
   }
 
   async updateProfile(data: { name?: string; timezone?: string }) {
-    return this.request<User>('/user/profile', { method: 'PUT', body: data });
+    return this.request<Pick<User, 'name' | 'timezone'>>('/user/profile', { method: 'PUT', body: data });
   }
 }
 

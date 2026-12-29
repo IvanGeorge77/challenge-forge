@@ -48,7 +48,7 @@ export const DURATION_OPTIONS = [
   { value: '30', label: '30 Days', description: 'One month challenge' },
   { value: '60', label: '60 Days', description: 'Build strong habits' },
   { value: '90', label: '90 Days', description: 'Life-changing commitment' },
-]
+] as const
 
 export function getHeatmapColor(rate: number): string {
   if (rate === 0) return 'var(--color-heatmap-0)'
@@ -60,6 +60,7 @@ export function getHeatmapColor(rate: number): string {
 
 export function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString('en-US', {
+    timeZone: 'UTC',
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -68,7 +69,15 @@ export function formatDate(dateStr: string): string {
 
 export function formatDateShort(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString('en-US', {
+    timeZone: 'UTC',
     month: 'short',
     day: 'numeric',
   })
+}
+
+// The API stores the first day outside the challenge as the end boundary.
+export function lastDay(endDate: string) {
+  const day = new Date(endDate)
+  day.setUTCDate(day.getUTCDate() - 1)
+  return day.toISOString().slice(0, 10)
 }

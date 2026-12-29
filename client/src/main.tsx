@@ -9,20 +9,27 @@ import './index.css'
 
 const CLERK_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
-if (!CLERK_KEY) {
-  console.warn('⚠️ VITE_CLERK_PUBLISHABLE_KEY is not set. Auth will not work.')
-}
+const root = ReactDOM.createRoot(document.getElementById('root')!)
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <ClerkProvider publishableKey={CLERK_KEY || 'pk_test_placeholder'}>
-      <BrowserRouter>
-        <AuthProvider>
-          <ToastProvider>
-            <App />
-          </ToastProvider>
-        </AuthProvider>
-      </BrowserRouter>
-    </ClerkProvider>
-  </React.StrictMode>,
-)
+if (!CLERK_KEY) {
+  root.render(
+    <main role="alert" className="mx-auto max-w-lg p-8">
+      <h1 className="text-xl font-bold">Sign-in needs configuration</h1>
+      <p>Set VITE_CLERK_PUBLISHABLE_KEY in client/.env and restart the frontend.</p>
+    </main>
+  )
+} else {
+  root.render(
+    <React.StrictMode>
+      <ClerkProvider publishableKey={CLERK_KEY}>
+        <BrowserRouter>
+          <AuthProvider>
+            <ToastProvider>
+              <App />
+            </ToastProvider>
+          </AuthProvider>
+        </BrowserRouter>
+      </ClerkProvider>
+    </React.StrictMode>,
+  )
+}

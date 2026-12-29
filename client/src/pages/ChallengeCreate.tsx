@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useToast } from '../context/ToastContext'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -35,15 +36,22 @@ const TASK_TYPE_OPTIONS = [
 
 export default function ChallengeCreate() {
   const navigate = useNavigate()
+  const { addToast } = useToast()
   const [step, setStep] = useState(0)
   const [submitting, setSubmitting] = useState(false)
   const [form, setForm] = useState<CreateChallengeForm>({
     name: '',
     description: '',
     duration: '30',
-    startDate: new Date().toISOString().split('T')[0],
+    startDate: '',
     tasks: [],
   })
+
+  useEffect(() => {
+    api.getProfile()
+      .then(({ today }) => setForm(prev => prev.startDate ? prev : { ...prev, startDate: today }))
+      .catch(() => addToast('error', 'Choose a start date. Your profile date could not be loaded.'))
+  }, [addToast])
 
   // Task form
   const [taskForm, setTaskForm] = useState<CreateTaskForm>({
@@ -76,14 +84,14 @@ export default function ChallengeCreate() {
       const challenge = await api.createChallenge(form)
       navigate(`/challenges/${challenge.id}`)
     } catch (err) {
-      console.error('Failed to create challenge:', err)
+      addToast('error', err instanceof Error ? err.message : 'Failed to create challenge')
     } finally {
       setSubmitting(false)
     }
   }
 
   function canProceed() {
-    if (step === 0) return form.name.trim().length > 0
+    if (step === 0) return form.name.trim().length > 0 && !!form.startDate
     if (step === 1) return form.tasks.length > 0
     return true
   }
@@ -150,7 +158,7 @@ export default function ChallengeCreate() {
               {DURATION_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
-                  onClick={() => setForm({ ...form, duration: opt.value as any })}
+                  onClick={() => setForm({ ...form, duration: opt.value })}
                   className={`p-4 rounded-lg border text-left transition-all ${
                     form.duration === opt.value
                       ? 'border-accent bg-accent-dim'

@@ -1,5 +1,7 @@
 import prisma from '../utils/prisma';
-import { startOfDay } from 'date-fns';
+import { AppError } from '../utils/errors';
+import { Tx, withUser } from './progress.service';
+import { streaks } from './scoring.service';
 
 // ============ LAZY REPORT GENERATION ============
 
@@ -14,7 +16,7 @@ export async function getOrGenerateReport(challengeId: string, userId: string) {
   });
 
   if (!challenge) {
-    throw new Error('Challenge not found');
+    throw new AppError('Challenge not found', 404);
   }
 
   // If report already exists, return it
@@ -22,29 +24,27 @@ export async function getOrGenerateReport(challengeId: string, userId: string) {
     return challenge.report;
   }
 
-  const today = startOfDay(new Date());
-
-  // Check if challenge has ended
-  if (challenge.endDate > today) {
-    throw new Error('Challenge has not ended yet. Report will be available after the end date.');
-  }
-
-  // Generate the report
-  return generateReport(challengeId);
+  return withUser(userId, async (tx, today) => {
+    const current = await tx.challenge.findFirstOrThrow({
+      where: { id: challengeId, userId }, include: { report: true },
+    });
+    if (current.report) return current.report;
+    if (current.status !== 'COMPLETED' || current.endDate > today) {
+      throw new AppError('Reports are available for completed challenges only', 409);
+    }
+    return generateReport(tx, challengeId, today);
+  });
 }
 
-/**
- * Generate a comprehensive challenge report.
- */
-async function generateReport(challengeId: string) {
+async function generateReport(tx: Tx, challengeId: string, today: Date) {
   // Get all daily stats
-  const dailyStats = await prisma.dailyStats.findMany({
+  const dailyStats = await tx.dailyStats.findMany({
     where: { challengeId },
     orderBy: { date: 'asc' },
   });
 
   // Get all task instances
-  const instances = await prisma.dailyTaskInstance.findMany({
+  const instances = await tx.dailyTaskInstance.findMany({
     where: { challengeId },
     include: {
       taskBlueprint: {
@@ -72,17 +72,9 @@ async function generateReport(challengeId: string) {
     .filter((i) => i.completed)
     .reduce((sum, i) => sum + i.pointsEarned, 0);
 
-  // Longest streak
-  let longestStreak = 0;
-  let currentStreak = 0;
-  for (const stat of dailyStats) {
-    if (stat.streakContributed) {
-      currentStreak++;
-      longestStreak = Math.max(longestStreak, currentStreak);
-    } else {
-      currentStreak = 0;
-    }
-  }
+  const { longest: longestStreak } = streaks(
+    dailyStats.filter(s => s.streakContributed || s.graceDayUsed).map(s => s.date), today
+  );
 
   // Category breakdown
   const categoryMap: Record<string, { total: number; completed: number }> = {};
@@ -117,7 +109,7 @@ async function generateReport(challengeId: string) {
   }));
 
   // Create report
-  const report = await prisma.challengeReport.create({
+  const report = await tx.challengeReport.create({
     data: {
       challengeId,
       completionRate,
@@ -130,18 +122,18 @@ async function generateReport(challengeId: string) {
         date: bestDay.date.toISOString().split('T')[0],
         completionRate: bestDay.completionRate,
         score: bestDay.score,
-      } : null,
+      } : undefined,
       worstDay: worstDay ? {
         date: worstDay.date.toISOString().split('T')[0],
         completionRate: worstDay.completionRate,
         score: worstDay.score,
-      } : null,
+      } : undefined,
       heatmapJson,
     },
   });
 
   // Mark challenge as report generated + completed
-  await prisma.challenge.update({
+  await tx.challenge.update({
     where: { id: challengeId },
     data: {
       reportGenerated: true,

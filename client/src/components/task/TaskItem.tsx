@@ -30,6 +30,7 @@ export default function TaskItem({
       {onToggle && id && (
         <input
           type="checkbox"
+          aria-label={title}
           className="task-checkbox"
           checked={completed}
           onChange={() => onToggle(id, completed)}

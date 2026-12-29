@@ -15,7 +15,7 @@ import Card, { StatCard } from '../components/ui/Card'
 import Heatmap from '../components/heatmap/Heatmap'
 import api from '../lib/api'
 import { useToast } from '../context/ToastContext'
-import { formatDate } from '../lib/constants'
+import { lastDay, formatDate } from '../lib/constants'
 import type { ChallengeReport, Challenge } from '../types'
 
 export default function ChallengeReportPage() {
@@ -104,7 +104,7 @@ export default function ChallengeReportPage() {
           <div>
             <h1 className="text-2xl font-bold">Challenge Report</h1>
             <p className="text-text-muted text-sm">
-              {challenge?.name} — {challenge && `${formatDate(challenge.startDate)} to ${formatDate(challenge.endDate)}`}
+              {challenge?.name} — {challenge && `${formatDate(challenge.startDate)} to ${formatDate(lastDay(challenge.endDate))}`}
             </p>
           </div>
         </div>

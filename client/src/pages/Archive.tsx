@@ -4,12 +4,14 @@ import { Archive as ArchiveIcon, CheckCircle, Calendar, Trophy, ArrowRight } fro
 import Card from '../components/ui/Card'
 import Badge, { StatusBadge } from '../components/ui/Badge'
 import api from '../lib/api'
-import { formatDate } from '../lib/constants'
+import { lastDay, formatDate } from '../lib/constants'
 import type { Challenge } from '../types'
 
 export default function Archive() {
   const [challenges, setChallenges] = useState<Challenge[]>([])
   const [loading, setLoading] = useState(true)
+
+  const [error, setError] = useState(false)
 
   useEffect(() => {
     loadArchive()
@@ -17,12 +19,13 @@ export default function Archive() {
 
   async function loadArchive() {
     try {
+      setError(false)
       setLoading(true)
       const all = await api.getChallenges()
       // Show completed and archived
       setChallenges(all.filter((c: Challenge) => c.status !== 'ACTIVE'))
     } catch (err) {
-      console.error('Failed to load archive:', err)
+      setError(true)
     } finally {
       setLoading(false)
     }
@@ -36,10 +39,17 @@ export default function Archive() {
     )
   }
 
+  if (error) return (
+    <Card hover={false}>
+      <p role="alert">Could not load your archive.</p>
+      <button className="text-accent mt-3" onClick={loadArchive}>Retry</button>
+    </Card>
+  )
+
   // Group by year
   const grouped: Record<string, Challenge[]> = {}
   for (const c of challenges) {
-    const year = new Date(c.endDate).getFullYear().toString()
+    const year = lastDay(c.endDate).slice(0, 4)
     if (!grouped[year]) grouped[year] = []
     grouped[year].push(c)
   }
@@ -76,7 +86,7 @@ export default function Archive() {
                           <StatusBadge status={challenge.status} />
                         </div>
                         <p className="text-xs text-text-muted mt-0.5">
-                          {formatDate(challenge.startDate)} — {formatDate(challenge.endDate)}
+                          {formatDate(challenge.startDate)} — {formatDate(lastDay(challenge.endDate))}
                         </p>
                       </div>
                     </div>

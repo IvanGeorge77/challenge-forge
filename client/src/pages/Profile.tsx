@@ -72,8 +72,8 @@ export default function Profile() {
   async function handleSaveProfile() {
     try {
       setSaving(true)
-      const updated = await api.updateProfile(editForm)
-      setUser(updated)
+      await api.updateProfile(editForm)
+      await loadProfile()
       setEditModal(false)
       addToast('success', 'Profile updated')
     } catch (err) {

@@ -1,3 +1,4 @@
+import { AppError } from '../utils/errors';
 import { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
 import { Prisma } from '@prisma/client';
@@ -12,7 +13,14 @@ export function errorHandler(
   res: Response,
   _next: NextFunction
 ): void {
-  console.error('Error:', err.message);
+  if (err instanceof AppError) {
+    res.status(err.statusCode).json({ error: err.message });
+    return;
+  }
+  if (err instanceof SyntaxError && 'status' in err && err.status === 400) {
+    res.status(400).json({ error: 'Malformed JSON' });
+    return;
+  }
 
   // Zod validation errors
   if (err instanceof ZodError) {
@@ -35,18 +43,9 @@ export function errorHandler(
       case 'P2025':
         res.status(404).json({ error: 'Record not found' });
         return;
-      default:
-        res.status(400).json({ error: `Database error: ${err.code}` });
-        return;
     }
   }
 
-  // Handle errors with a statusCode property (custom app errors)
-  const statusCode = (err as any).statusCode || 500;
-
-  res.status(statusCode).json({
-    error: process.env.NODE_ENV === 'production'
-      ? 'Internal server error'
-      : err.message,
-  });
+  console.error('Request failed', err);
+  res.status(500).json({ error: 'Internal server error' });
 }

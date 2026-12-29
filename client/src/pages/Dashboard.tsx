@@ -8,21 +8,23 @@ import Modal from '../components/ui/Modal'
 import { SkeletonCard, SkeletonStatCard } from '../components/ui/Skeleton'
 import TaskItem from '../components/task/TaskItem'
 import { useDailyTasks } from '../hooks/useDailyTasks'
-import { useApi } from '../hooks/useApi'
-import api from '../lib/api'
-import { useEffect } from 'react'
+import { formatDate } from '../lib/constants'
+import type { MissedDay } from '../types'
 
 export default function Dashboard() {
-  const { dailyData, loading: dailyLoading, toggleTask, applyGraceDay } = useDailyTasks()
-  const { data: stats, loading: statsLoading, execute: fetchStats } = useApi(api.getOverviewStats.bind(api))
+  const { data, error, saving, refresh, toggleTask, applyGraceDay } = useDailyTasks()
+  const [graceDayModal, setGraceDayModal] = useState<MissedDay | null>(null)
+  const stats = data?.stats
+  const loading = !data && !error
 
-  const [graceDayModal, setGraceDayModal] = useState<any>(null)
-
-  useEffect(() => {
-    fetchStats()
-  }, [fetchStats])
-
-  const loading = dailyLoading || statsLoading
+  if (error) {
+    return (
+      <Card hover={false} className="space-y-4 text-center">
+        <p role="alert">Could not refresh your dashboard. Check your connection and try again.</p>
+        <Button onClick={refresh}>Retry</Button>
+      </Card>
+    )
+  }
 
   return (
     <div className="space-y-8 animate-fade-in">
@@ -31,7 +33,7 @@ export default function Dashboard() {
         <div>
           <h1 className="text-2xl font-bold">Dashboard</h1>
           <p className="text-text-muted text-sm mt-1">
-            {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+            {stats && new Date(stats.today).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' })}
           </p>
         </div>
         <Link to="/challenges/new">
@@ -76,9 +78,9 @@ export default function Dashboard() {
       </div>
 
       {/* Missed Day Alerts */}
-      {dailyData.missedDays?.length > 0 && (
+      {data && data.missedDays.length > 0 && (
         <div className="space-y-3">
-          {dailyData.missedDays.map((missed) => (
+          {data.missedDays.map((missed) => (
             <div key={`${missed.challengeId}-${missed.date}`} className="glass-card p-4 border-warning/30 bg-warning/5">
               <div className="flex items-center justify-between">
                 <div>
@@ -89,7 +91,7 @@ export default function Dashboard() {
                 </div>
                 <div className="flex gap-2">
                   {missed.graceDaysRemaining > 0 && (
-                    <Button size="sm" variant="outline" onClick={() => setGraceDayModal(missed)}>
+                    <Button size="sm" variant="outline" disabled={saving} onClick={() => setGraceDayModal(missed)}>
                       Use Grace Day
                     </Button>
                   )}
@@ -101,15 +103,15 @@ export default function Dashboard() {
       )}
 
       {/* Today's Tasks by Challenge */}
-      {loading && (!dailyData.tasks || !dailyData.tasks.length) ? (
+      {loading ? (
         <div className="space-y-6">
           <SkeletonCard />
           <SkeletonCard />
         </div>
-      ) : dailyData.tasks?.length > 0 ? (
+      ) : data && data.tasks.length > 0 ? (
         <div className="space-y-6">
           <h2 className="text-lg font-semibold">Today's Tasks</h2>
-          {dailyData.tasks.map((group) => (
+          {data.tasks.map((group) => (
             <Card key={group.challengeId} className="!p-0 overflow-hidden" hover={false}>
               {/* Challenge header */}
               <div className="flex items-center justify-between px-5 py-4 border-b border-border">
@@ -142,6 +144,7 @@ export default function Dashboard() {
                     completed={task.completed}
                     difficulty={task.taskBlueprint.difficulty}
                     taskType={task.taskBlueprint.taskType}
+                    disabled={saving}
                     onToggle={toggleTask}
                   />
                 ))}
@@ -149,7 +152,7 @@ export default function Dashboard() {
             </Card>
           ))}
         </div>
-      ) : (
+      ) : data?.upcoming.length ? null : (
         <Card className="text-center py-16" hover={false}>
           <div className="w-16 h-16 rounded-2xl bg-accent-dim flex items-center justify-center mx-auto mb-4">
             <Target size={28} className="text-accent" />
@@ -160,6 +163,19 @@ export default function Dashboard() {
             <Button icon={<PlusCircle size={18} />}>Create Challenge</Button>
           </Link>
         </Card>
+      )}
+
+      {data && data.upcoming.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Upcoming challenges</h2>
+          {data.upcoming.map(challenge => (
+            <Link key={challenge.id} to={`/challenges/${challenge.id}`}
+              className="glass-card flex flex-wrap justify-between gap-2 p-4 hover:text-accent">
+              <span>{challenge.name}</span>
+              <span className="text-sm text-text-muted">Starts {formatDate(challenge.startDate)}</span>
+            </Link>
+          ))}
+        </section>
       )}
 
       {/* Grace Day Modal */}

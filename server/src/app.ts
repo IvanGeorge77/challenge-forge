@@ -1,4 +1,7 @@
 import express from 'express';
+import prisma from './utils/prisma';
+import { ensureSchedule } from './services/progress.service';
+import { requireAuth } from './middleware/auth';
 import cors from 'cors';
 import { clerkMiddleware } from '@clerk/express';
 import { errorHandler } from './middleware/errorHandler';
@@ -17,14 +20,27 @@ app.use(cors({
   credentials: true,
 }));
 app.use(express.json());
-app.use(clerkMiddleware());
 
 // Health check
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// Routes
+app.get('/api/ready', async (_req, res) => {
+  try {
+    await prisma.user.findFirst({ select: { id: true } });
+    res.json({ status: 'ready' });
+  } catch {
+    res.status(503).json({ status: 'database unavailable' });
+  }
+});
+
+// Authenticate once before dispatching to the routers.
+app.use('/api', clerkMiddleware(), requireAuth);
+app.use('/api', async (req, _res, next) => {
+  if (req.method === 'GET') await ensureSchedule(req.user.id, req.user.today);
+  next();
+});
 app.use('/api/user', userRoutes);
 app.use('/api/challenges', challengeRoutes);
 app.use('/api/challenges', taskRoutes);

@@ -1,4 +1,5 @@
 export interface User {
+  today: string;
   id: string;
   email: string;
   name: string | null;
@@ -106,7 +107,15 @@ export interface HeatmapEntry {
   graceDayUsed: boolean;
 }
 
+export interface DashboardData {
+  stats: OverviewStats;
+  tasks: DailyTaskGroup[];
+  missedDays: MissedDay[];
+  upcoming: Pick<Challenge, 'id' | 'name' | 'startDate'>[];
+}
+
 export interface OverviewStats {
+  today: string;
   activeChallenges: number;
   completedChallenges: number;
   totalChallenges: number;

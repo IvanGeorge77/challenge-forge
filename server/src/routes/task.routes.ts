@@ -1,6 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
-import { requireAuth, AuthenticatedRequest } from '../middleware/auth';
-import { validate } from '../middleware/validate';
+import { Router } from 'express';
 import {
   createTask,
   getTasksForChallenge,
@@ -12,66 +10,46 @@ import {
 
 const router = Router();
 
-router.use(requireAuth as any);
-
 // POST /api/challenges/:challengeId/tasks — Add task to challenge
 router.post(
   '/:challengeId/tasks',
-  validate(createTaskSchema) as any,
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const task = await createTask(
-        req.params.challengeId,
-        req.user!.id,
-        req.body
-      );
-      res.status(201).json(task);
-    } catch (error) {
-      next(error);
-    }
+  async (req, res) => {
+    const task = await createTask(
+      req.params.challengeId,
+      req.user.id,
+      createTaskSchema.parse(req.body)
+    );
+    res.status(201).json(task);
   }
 );
 
 // GET /api/challenges/:challengeId/tasks — List tasks
 router.get(
   '/:challengeId/tasks',
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const tasks = await getTasksForChallenge(
-        req.params.challengeId,
-        req.user!.id
-      );
-      res.json(tasks);
-    } catch (error) {
-      next(error);
-    }
+  async (req, res) => {
+    const tasks = await getTasksForChallenge(
+      req.params.challengeId,
+      req.user.id
+    );
+    res.json(tasks);
   }
 );
 
-// PUT /api/tasks/:id — Update task (mounted under /api/challenges but uses task ID)
+// PUT /api/challenges/tasks/:id — Update task (mounted under /api/challenges but uses task ID)
 router.put(
   '/tasks/:id',
-  validate(updateTaskSchema) as any,
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const task = await updateTask(req.params.id, req.user!.id, req.body);
-      res.json(task);
-    } catch (error) {
-      next(error);
-    }
+  async (req, res) => {
+    const task = await updateTask(req.params.id, req.user.id, updateTaskSchema.parse(req.body));
+    res.json(task);
   }
 );
 
-// DELETE /api/tasks/:id — Delete task
+// DELETE /api/challenges/tasks/:id — Delete task
 router.delete(
   '/tasks/:id',
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      await deleteTask(req.params.id, req.user!.id);
-      res.status(204).send();
-    } catch (error) {
-      next(error);
-    }
+  async (req, res) => {
+    await deleteTask(req.params.id, req.user.id);
+    res.status(204).send();
   }
 );
 

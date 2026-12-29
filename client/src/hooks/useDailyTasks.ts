@@ -1,75 +1,63 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import api from '../lib/api'
 import { useToast } from '../context/ToastContext'
-import type { DailyTaskGroup, MissedDay } from '../types'
+import type { DashboardData } from '../types'
 
-export function useDailyTasks(challengeId?: string) {
-  const [dailyData, setDailyData] = useState<{ tasks: DailyTaskGroup[]; missedDays: MissedDay[] }>({
-    tasks: [],
-    missedDays: [],
-  })
-  const [loading, setLoading] = useState(true)
+export function useDailyTasks() {
+  const [data, setData] = useState<DashboardData | null>(null)
+  const [error, setError] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const busy = useRef(false)
+  const version = useRef(0)
   const { addToast } = useToast()
 
-  const loadData = useCallback(async () => {
+  const refresh = useCallback(async () => {
+    const request = ++version.current
     try {
-      setLoading(true)
-      const res = await api.getDailyTasks(challengeId)
-      // The API might return an array of groups directly if challengeId is provided,
-      // or an object { tasks, missedDays } if not. Need to normalize.
-      if (Array.isArray(res)) {
-        setDailyData({ tasks: res, missedDays: [] })
-      } else {
-        setDailyData(res)
+      const dashboard = await api.getDashboard()
+      if (version.current === request) {
+        setData(dashboard)
+        setError(false)
       }
-    } catch (err) {
-      addToast('error', 'Failed to load daily tasks')
-      console.error(err)
-    } finally {
-      setLoading(false)
+    } catch {
+      if (version.current === request) setError(true)
     }
-  }, [challengeId, addToast])
+  }, [])
 
   useEffect(() => {
-    loadData()
-  }, [loadData])
+    refresh()
+    const onFocus = () => { if (!busy.current) refresh() }
+    window.addEventListener('focus', onFocus)
+    return () => {
+      window.removeEventListener('focus', onFocus)
+      version.current++
+    }
+  }, [refresh])
 
-  const toggleTask = async (instanceId: string, completed: boolean) => {
-    // Optimistic update
-    setDailyData((prev) => {
-      const newTasks = prev.tasks.map((group) => ({
-        ...group,
-        tasks: group.tasks.map((task) =>
-          task.id === instanceId ? { ...task, completed: !completed } : task
-        ),
-      }))
-      return { ...prev, tasks: newTasks }
-    })
-
+  async function save(action: () => Promise<unknown>, message?: string) {
+    if (busy.current) return
+    busy.current = true
+    setSaving(true)
+    version.current++
     try {
-      if (completed) {
-        await api.uncompleteTask(instanceId)
-      } else {
-        await api.completeTask(instanceId)
-        addToast('success', 'Task completed!')
-      }
-      // Re-fetch to get accurate points/completion rates
-      loadData()
+      await action()
+      if (message) addToast('success', message)
     } catch (err) {
-      addToast('error', 'Failed to update task')
-      loadData() // Revert optimistic update on failure
+      addToast('error', err instanceof Error ? err.message : 'Could not save changes')
+    } finally {
+      await refresh()
+      busy.current = false
+      setSaving(false)
     }
   }
 
-  const applyGraceDay = async (cId: string, date: string) => {
-    try {
-      await api.applyGraceDay(cId, date)
-      addToast('success', 'Grace day applied successfully')
-      loadData()
-    } catch (err) {
-      addToast('error', 'Failed to apply grace day')
-    }
+  function toggleTask(id: string, completed: boolean) {
+    return save(() => completed ? api.uncompleteTask(id) : api.completeTask(id))
   }
 
-  return { dailyData, loading, toggleTask, applyGraceDay, refresh: loadData }
+  function applyGraceDay(id: string, date: string) {
+    return save(() => api.applyGraceDay(id, date), 'Grace day applied')
+  }
+
+  return { data, error, saving, refresh, toggleTask, applyGraceDay }
 }

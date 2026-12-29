@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { CheckCircle, ArrowRight } from 'lucide-react'
 import Card from '../ui/Card'
 import { StatusBadge } from '../ui/Badge'
-import { formatDate } from '../../lib/constants'
+import { lastDay, formatDate } from '../../lib/constants'
 import type { Challenge } from '../../types'
 
 interface ChallengeCardProps {
@@ -34,7 +34,7 @@ export default function ChallengeCard({ challenge }: ChallengeCardProps) {
               <StatusBadge status={challenge.status} />
             </div>
             <p className="text-xs text-text-muted mt-0.5 whitespace-nowrap">
-              {formatDate(challenge.startDate)} — {formatDate(challenge.endDate)}
+              {formatDate(challenge.startDate)} — {formatDate(lastDay(challenge.endDate))}
             </p>
           </div>
         </div>
