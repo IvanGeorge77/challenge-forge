@@ -1,5 +1,7 @@
 # ChallengeForge
 
+[Deploy to Render with Neon and Clerk](DEPLOYMENT.md)
+
 A React and Vite client with an Express 5 API, Clerk authentication, Prisma and PostgreSQL 15. Local checks used Node 24.
 
 ## Local setup
@@ -8,7 +10,7 @@ A React and Vite client with an Express 5 API, Clerk authentication, Prisma and 
 2. For a new checkout, copy `.env.example` to `server/.env` and set the Clerk keys for your application. Keep an existing configuration intact. The API runs from the server directory. A root-level environment file alone will not configure it.
 3. In `client/.env`, set `VITE_CLERK_PUBLISHABLE_KEY` to the same public key. Keep the Clerk secret in the server environment. Vite proxies `/api` to port 3001 during development. For a separate production API set `VITE_API_URL` including the `/api` path, and set `CLIENT_URL` on the server to the browser origin.
 4. Start Docker Desktop and run `docker compose up -d --wait postgres` from the project root, or use your own running PostgreSQL instance. The Compose configuration is for local development.
-5. Run `npm --prefix server run db:generate`. For an empty development database, initialize tables with `npm --prefix server run db:push` after checking the database URL. This revision requires no changes to the existing schema.
+5. Run `npm --prefix server run db:generate`. For an empty development database, initialize tables with `npm --prefix server run db:deploy` after checking the database URL. This revision requires no changes to the existing schema.
 6. Run `npm --prefix server run dev` and `npm --prefix client run dev` in separate terminals. Open [ChallengeForge](http://localhost:5173). Set your timezone in Profile. New accounts default to UTC.
 
 [Health](http://localhost:3001/api/health) checks that Express responds. [Readiness](http://localhost:3001/api/ready) checks database access and the users table. If the API fails to start, check `docker compose ps` and the connection URL first.
@@ -30,7 +32,7 @@ The integration suite needs a disposable PostgreSQL database. In a separate Powe
 
 ```powershell
 $env:DATABASE_URL = $env:TEST_DATABASE_URL
-npm --prefix server run db:push
+npm --prefix server run db:deploy
 npm --prefix server run test:db
 ```
 

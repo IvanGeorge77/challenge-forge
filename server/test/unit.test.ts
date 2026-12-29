@@ -1,3 +1,4 @@
+import { clientOrigin } from '../src/utils/origin';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calendarDay, dateKey, daysUntil, shift, validZone } from '../src/utils/calendar';
@@ -42,4 +43,13 @@ test('rejects impossible dates and blank challenge names', () => {
   assert.ok(createChallengeSchema.safeParse(form).success);
   assert.ok(!createChallengeSchema.safeParse({ ...form, startDate: '2026-02-30' }).success);
   assert.ok(!createChallengeSchema.safeParse({ ...form, name: ' ' }).success);
+});
+
+test('production requires an explicit HTTPS frontend origin', () => {
+  const production = { NODE_ENV: 'production' };
+  assert.equal(clientOrigin({}), 'http://localhost:5173');
+  assert.equal(clientOrigin({ ...production, CLIENT_URL: 'https://app.example.com/' }), 'https://app.example.com');
+  for (const CLIENT_URL of ['', '*', 'http://app.example.com', 'https://*.example.com', 'https://app.example.com/path']) {
+    assert.throws(() => clientOrigin({ ...production, CLIENT_URL }), /CLIENT_URL/);
+  }
 });

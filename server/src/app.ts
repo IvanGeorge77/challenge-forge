@@ -2,6 +2,7 @@ import express from 'express';
 import prisma from './utils/prisma';
 import { ensureSchedule } from './services/progress.service';
 import { requireAuth } from './middleware/auth';
+import { clientOrigin } from './utils/origin';
 import cors from 'cors';
 import { clerkMiddleware } from '@clerk/express';
 import { errorHandler } from './middleware/errorHandler';
@@ -13,10 +14,11 @@ import statsRoutes from './routes/stats.routes';
 import reportRoutes from './routes/report.routes';
 
 const app = express();
+const allowedOrigin = clientOrigin(process.env);
 
 // Middleware
 app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+  origin: (origin, callback) => callback(null, origin === allowedOrigin),
   credentials: true,
 }));
 app.use(express.json());
