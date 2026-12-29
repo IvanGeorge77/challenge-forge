@@ -1,11 +1,21 @@
 import { Router } from 'express';
 import {
   getTodayTasks,
+  getHistory,
+  saveNote,
   setTaskCompleted,
 } from '../services/daily.service';
 import { getDashboard } from '../services/dashboard.service';
 
 const router = Router();
+
+router.get('/:challengeId/history', async (req, res) => {
+  res.json(await getHistory(req.user.id, req.user.today, req.params.challengeId));
+});
+
+router.put('/:instanceId/note', async (req, res) => {
+  res.json(await saveNote(req.user.id, req.user.today, req.params.instanceId, req.body?.note));
+});
 
 // GET /api/daily — Get all tasks for today (across all challenges)
 router.get(

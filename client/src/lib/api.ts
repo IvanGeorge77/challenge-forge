@@ -3,6 +3,7 @@ import type {
   DashboardData,
   TaskBlueprint,
   DailyTaskInstance,
+  HistoryDay,
   OverviewStats,
   HeatmapEntry,
   CategoryBreakdown,
@@ -78,6 +79,14 @@ class ApiClient {
   }
 
   // ========== CHALLENGES ==========
+  getHistory(id: string) {
+    return this.request<HistoryDay[]>('/daily/' + id + '/history');
+  }
+
+  saveNote(id: string, note: string) {
+    return this.request<{ note: string | null }>('/daily/' + id + '/note', { method: 'PUT', body: { note } });
+  }
+
   async getChallenges(status?: string) {
     const query = status ? `?status=${status}` : '';
     return this.request<Challenge[]>(`/challenges${query}`);

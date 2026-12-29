@@ -33,7 +33,7 @@ function ChallengeRow({ group, today, index }: { group: DailyTaskGroup; today: s
 }
 
 export default function Dashboard() {
-  const { data, error, saving, pending: changes, slow, loading, refresh, toggleTask, applyGraceDay } = useOutletContext<ReturnType<typeof useDailyTasks>>()
+  const { data, error, saving, pending: changes, slow, loading, refresh, saveNote, toggleTask, applyGraceDay } = useOutletContext<ReturnType<typeof useDailyTasks>>()
   const { userName } = useAuthContext()
   const [grace, setGrace] = useState<MissedDay | null>(null)
   const [expanded, setExpanded] = useState(true)
@@ -55,7 +55,7 @@ export default function Dashboard() {
   const entries = tasks.flatMap(group => group.tasks).filter(task => !activeFilter || task.challengeId === activeFilter)
   const pending = entries.filter(task => !task.completed)
   const completed = entries.filter(task => task.completed)
-  const renderTask = (task: typeof entries[number]) => <TaskItem key={task.id} task={task} saving={changes.has(task.id) || error} toggle={toggleTask}/>
+  const renderTask = (task: typeof entries[number]) => <TaskItem key={task.id} task={task} saveNote={saveNote} saving={changes.has(task.id) || error} toggle={toggleTask}/>
 
   return <div className="animate-fade-in space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-4 pb-1">

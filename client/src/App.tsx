@@ -11,6 +11,7 @@ const ChallengeDetail = lazy(() => import('./pages/ChallengeDetail'))
 const ChallengeReport = lazy(() => import('./pages/ChallengeReport'))
 const Analytics = lazy(() => import('./pages/Analytics'))
 const Profile = lazy(() => import('./pages/Profile'))
+const History = lazy(() => import('./pages/History'))
 const Archive = lazy(() => import('./pages/Archive'))
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -86,6 +87,7 @@ export default function App() {
           <Route path="/challenges/:id/report" element={<ChallengeReport />} />
           <Route path="/analytics" element={<Analytics />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/history" element={<History />} />
           <Route path="/archive" element={<Archive />} />
         </Route>
 

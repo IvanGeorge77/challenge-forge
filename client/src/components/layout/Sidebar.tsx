@@ -1,7 +1,7 @@
 import { challengeColor } from '../../lib/constants'
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { Archive, Calendar, ChartNoAxesColumn, LogOut, Menu, PanelLeft, Plus, Settings, X } from 'lucide-react'
+import { Archive, History, Calendar, ChartNoAxesColumn, LogOut, Menu, PanelLeft, Plus, Settings, X } from 'lucide-react'
 import { useClerk } from '@clerk/clerk-react'
 import { useAuthContext } from '../../context/AuthProvider'
 import api from '../../lib/api'
@@ -11,6 +11,7 @@ import { Brand, ThemeToggle } from './Brand'
 const items = [
   { to: '/dashboard', label: 'Today', icon: Calendar },
   { to: '/analytics', label: 'Analytics', icon: ChartNoAxesColumn },
+  { to: '/history', label: 'History', icon: History },
   { to: '/archive', label: 'Archive', icon: Archive },
 ]
 export default function Sidebar({ dashboard }: { dashboard: DashboardData | null }) {

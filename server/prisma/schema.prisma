@@ -94,6 +94,7 @@ model TaskBlueprint {
 }
 
 model DailyTaskInstance {
+  note            String?
   id              String        @id @default(uuid())
   userId          String        @map("user_id")
   challengeId     String        @map("challenge_id")

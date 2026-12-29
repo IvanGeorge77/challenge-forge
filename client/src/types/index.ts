@@ -58,7 +58,20 @@ export interface TaskBlueprint {
   createdAt: string;
 }
 
+export interface HistoryDay {
+  day: number
+  date: string
+  grace: boolean
+  tasks: {
+    id: string
+    title: string
+    status: 'Completed' | 'Failed' | 'Pending' | 'Skipped'
+    note: string | null
+  }[]
+}
+
 export interface DailyTaskInstance {
+  note: string | null;
   id: string;
   userId: string;
   challengeId: string;

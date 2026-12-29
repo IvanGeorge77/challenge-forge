@@ -84,8 +84,31 @@ test('PostgreSQL challenge lifecycle', async t => {
       assert.equal(before.stats.todayCompletion, 0);
       assert.equal(before.missedDays.length, 1);
       const path = base + '/daily/' + one.id;
+      const save = (note: string, instance = one.id) => fetch(base + '/daily/' + instance + '/note', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ note }),
+      });
+      assert.equal((await save('old', historical.id)).status, 404);
+      assert.equal((await save('x'.repeat(2001))).status, 400);
+      assert.equal((await save(' chapter 3 ')).status, 200);
+      const history = async () => z.array(z.object({
+        day: z.number(), date: z.string(), tasks: z.array(z.object({
+          id: z.string(), status: z.string(), note: z.string().nullable(),
+        })),
+      })).parse(await (await fetch(base + '/daily/' + c.id + '/history')).json());
+      const [current, previous] = await history();
+      assert.equal(current.day, 2);
+      assert.equal(previous.day, 1);
+      assert.equal(previous.date, dateKey(yesterday));
+      assert.equal(previous.tasks[0].status, 'Failed');
+      assert.equal(previous.tasks[0].note, null);
+      assert.equal(current.tasks.find(row => row.id === one.id)?.note, 'chapter 3');
+      assert.equal(current.tasks[0].status, 'Pending');
       assert.equal((await fetch(path + '/complete', { method: 'PUT' })).status, 200);
       const after = await getDashboard();
+      const done = (await history())[0].tasks.find(row => row.id === one.id);
+      assert.equal(done?.status, 'Completed');
+      assert.equal(done?.note, 'chapter 3');
+      assert.deepEqual(await (await save('  ')).json(), { note: null });
       assert.equal(after.stats.todayCompletion, 50);
       assert.equal(new Date(after.activity[0].date).getUTCDay(), 1);
       assert.deepEqual(after.activity.at(-1), { date: dateKey(today), points: 1, contributed: true });

@@ -107,6 +107,16 @@ export function useDailyTasks(enabled: boolean) {
     }
   }
 
+  async function saveNote(id: string, value: string) {
+    const { note } = await api.saveNote(id, value)
+    if (!mounted.current) return
+    setSnapshot(prev => prev && ({ ...prev, tasks: prev.tasks.map(group => ({
+      ...group, tasks: group.tasks.map(task => task.id === id ? { ...task, note } : task),
+    })) }))
+    // Supersede any dashboard read that started before this write committed.
+    void refresh()
+  }
+
   function toggleTask(id: string, completed: boolean) {
     return save(id, () => completed ? api.uncompleteTask(id) : api.completeTask(id), !completed)
   }
@@ -116,5 +126,5 @@ export function useDailyTasks(enabled: boolean) {
   }
 
   const data = snapshot && pending.size ? optimistic(snapshot, pending) : snapshot
-  return { data, error, saving, pending, loading, slow, refresh, toggleTask, applyGraceDay }
+  return { data, error, saving, pending, loading, slow, refresh, saveNote, toggleTask, applyGraceDay }
 }
