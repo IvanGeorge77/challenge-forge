@@ -118,15 +118,15 @@ export async function ensureSchedule(userId: string, today: Date) {
     },
     select: { id: true },
   });
-  const stale = await prisma.user.findFirst({
+  const [stale, due] = await Promise.all([prisma.user.findFirst({
     where: {
       id: userId, globalStreak: { gt: 0 },
       dailyTaskInstances: { none: {
         date: { gte: shift(today, -1) }, completed: true, taskBlueprint: { taskType: 'MANDATORY' },
       } },
     }, select: { id: true },
-  });
-  if (!stale && !(await pending(prisma, today)).length) return;
+  }), pending(prisma, today)]);
+  if (!stale && !due.length) return;
   await withUser(userId, async (tx, day) => {
     const challenges = await pending(tx, day);
     for (const challenge of challenges) await syncChallenge(tx, challenge.id, day);

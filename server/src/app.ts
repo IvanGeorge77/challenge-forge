@@ -20,6 +20,7 @@ const allowedOrigin = clientOrigin(process.env);
 app.use(cors({
   origin: (origin, callback) => callback(null, origin === allowedOrigin),
   credentials: true,
+  maxAge: 600,
 }));
 app.use(express.json());
 

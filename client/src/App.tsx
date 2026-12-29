@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
-import { SignedIn, SignedOut, SignIn, SignUp } from '@clerk/clerk-react'
+import { ClerkLoading, SignedIn, SignedOut, SignIn, SignUp } from '@clerk/clerk-react'
 import { Brand, ThemeToggle } from './components/layout/Brand'
 import Landing from './pages/Landing'
 import AppLayout from './components/layout/AppLayout'
@@ -16,6 +16,7 @@ const Archive = lazy(() => import('./pages/Archive'))
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return (
     <>
+      <ClerkLoading><p role="status" className="p-6 text-text-secondary">Checking your session...</p></ClerkLoading>
       <SignedIn>{children}</SignedIn>
       <SignedOut>
         <Navigate to="/sign-in" replace />

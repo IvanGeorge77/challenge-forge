@@ -5,7 +5,7 @@ import { Archive, Calendar, ChartNoAxesColumn, LogOut, Menu, PanelLeft, Plus, Se
 import { useClerk } from '@clerk/clerk-react'
 import { useAuthContext } from '../../context/AuthProvider'
 import api from '../../lib/api'
-import type { Challenge } from '../../types'
+import type { Challenge, DashboardData } from '../../types'
 import { Brand, ThemeToggle } from './Brand'
 
 const items = [
@@ -13,23 +13,28 @@ const items = [
   { to: '/analytics', label: 'Analytics', icon: ChartNoAxesColumn },
   { to: '/archive', label: 'Archive', icon: Archive },
 ]
-export default function Sidebar() {
+export default function Sidebar({ dashboard }: { dashboard: DashboardData | null }) {
   const { pathname } = useLocation()
   const { signOut } = useClerk()
   const { userName, userImageUrl, userEmail } = useAuthContext()
   const [open, setOpen] = useState(false)
   const [compact, setCompact] = useState(false)
-  const [challenges, setChallenges] = useState<Challenge[] | null>(null)
+  const [list, setChallenges] = useState<Challenge[] | null>(null)
+  const onDashboard = pathname.replace(/\/+$/, '').toLowerCase() === '/dashboard'
+  const challenges = onDashboard && dashboard
+    ? [...dashboard.tasks.map(g => ({ id: g.challengeId, name: g.challengeName })), ...dashboard.upcoming]
+    : list
   const small = compact && !open
 
   useEffect(() => {
     setOpen(false)
+    if (onDashboard) return
     let active = true
     api.getChallenges('ACTIVE').then(list => {
       if (active) setChallenges(list.reverse())
     }).catch(() => { if (active) setChallenges(null) })
     return () => { active = false }
-  }, [pathname])
+  }, [pathname, onDashboard])
 
   useEffect(() => {
     function escape(e: KeyboardEvent) { if (e.key === 'Escape') setOpen(false) }

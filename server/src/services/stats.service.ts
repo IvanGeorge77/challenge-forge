@@ -50,77 +50,41 @@ export async function getHeatmapData(challengeId: string, userId: string, today:
 /**
  * Get aggregated stats across all challenges for a user.
  */
-export async function getOverviewStats(userId: string, today: Date, db: Tx = prisma) {
-  const challenges = await db.challenge.findMany({
-    where: { userId },
-    select: {
-      id: true,
-      status: true,
-      currentStreak: true,
-      longestStreak: true,
-    },
-  });
+type Counts = { mandatoryTotal: number; mandatoryCompleted: number };
 
-  const activeChallenges = challenges.filter((c) => c.status === 'ACTIVE');
-  const completedChallenges = challenges.filter((c) => c.status === 'COMPLETED');
-
-  // Total tasks completed
-  const totalCompleted = await db.dailyTaskInstance.count({
-    where: { userId, completed: true },
-  });
-
-  // Today's stats
-  const todayInstances = await db.dailyTaskInstance.findMany({
-    where: { userId, date: today, challenge: { status: 'ACTIVE' } },
-    include: { taskBlueprint: { select: { taskType: true } } },
-  });
-
-  const todayMandatory = todayInstances.filter(
-    (i) => i.taskBlueprint.taskType === 'MANDATORY'
-  );
-  const todayCompleted = todayMandatory.filter((i) => i.completed).length;
-  const todayCompletion = todayMandatory.length > 0
-    ? Math.round((todayCompleted / todayMandatory.length) * 100)
-    : 0;
-
-  // Last 7 days average
-  const last7Start = shift(today, -6);
-  const last7Stats = await db.dailyStats.findMany({
-    where: {
-      challengeId: { in: challenges.map((c) => c.id) },
-      date: { gte: last7Start, lte: today },
-    },
-  });
-
-  const last7Avg = last7Stats.length > 0
-    ? Math.round(
-        last7Stats.reduce((sum, s) => sum + s.completionRate, 0) / last7Stats.length
-      )
-    : 0;
-
-  // User profile data
-  const user = await db.user.findFirst({
-    where: { id: userId },
-    select: {
-      productivityScore: true,
-      globalStreak: true,
-      longestGlobalStreak: true,
-    },
-  });
-
+export async function getOverviewStats(userId: string, today: Date, db: Tx = prisma, groups?: Counts[]) {
+  // Dashboard requests have already loaded today's tasks. The separate analytics
+  // endpoint can count mandatory rows without fetching individual task records.
+  const totals = groups
+    ? groups.map(g => ({ total: g.mandatoryTotal, done: g.mandatoryCompleted }))
+    : (await db.dailyTaskInstance.groupBy({
+        by: ['completed'],
+        where: { userId, date: today, challenge: { status: 'ACTIVE' }, taskBlueprint: { taskType: 'MANDATORY' } },
+        _count: true,
+      })).map(g => ({ total: g._count, done: g.completed ? g._count : 0 }));
+  const todayTotalTasks = totals.reduce((n, g) => n + g.total, 0);
+  const todayCompletedTasks = totals.reduce((n, g) => n + g.done, 0);
+  const [counts, totalTasksCompleted, average, profile] = await Promise.all([
+    db.challenge.groupBy({ by: ['status'], where: { userId }, _count: true }),
+    db.dailyTaskInstance.count({ where: { userId, completed: true } }),
+    db.dailyStats.aggregate({
+      where: { challenge: { userId }, date: { gte: shift(today, -6), lte: today } },
+      _avg: { completionRate: true },
+    }),
+    db.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { productivityScore: true, globalStreak: true, longestGlobalStreak: true },
+    }),
+  ]);
   return {
     today: today.toISOString().slice(0, 10),
-    activeChallenges: activeChallenges.length,
-    completedChallenges: completedChallenges.length,
-    totalChallenges: challenges.length,
-    totalTasksCompleted: totalCompleted,
-    todayCompletion,
-    todayCompletedTasks: todayCompleted,
-    todayTotalTasks: todayMandatory.length,
-    last7DayAverage: last7Avg,
-    productivityScore: user?.productivityScore ?? 0,
-    globalStreak: user?.globalStreak ?? 0,
-    longestGlobalStreak: user?.longestGlobalStreak ?? 0,
+    activeChallenges: counts.find(c => c.status === 'ACTIVE')?._count ?? 0,
+    completedChallenges: counts.find(c => c.status === 'COMPLETED')?._count ?? 0,
+    totalChallenges: counts.reduce((n, c) => n + c._count, 0),
+    totalTasksCompleted, todayCompletedTasks, todayTotalTasks,
+    todayCompletion: todayTotalTasks ? Math.round(todayCompletedTasks / todayTotalTasks * 100) : 0,
+    last7DayAverage: Math.round(average._avg.completionRate ?? 0),
+    ...profile,
   };
 }
 

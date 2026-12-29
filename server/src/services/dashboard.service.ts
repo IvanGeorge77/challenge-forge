@@ -8,30 +8,31 @@ import { getOverviewStats } from './stats.service';
 export function getDashboard(id: string, today: Date) {
   const daysSinceMonday = (today.getUTCDay() + 6) % 7;
   const start = shift(today, -daysSinceMonday - 23 * 7);
-  const date = { gte: start, lte: today };
   return prisma.$transaction(async tx => {
-    const [tasks, missedDays, stats, upcoming, points, streakDays, user] = await Promise.all([
-      getTodayTasks(id, today, undefined, tx),
+    const tasks = await getTodayTasks(id, today, undefined, tx);
+    const [missedDays, stats, upcoming, history, user] = await Promise.all([
       checkMissedDays(id, today, tx),
-      getOverviewStats(id, today, tx),
+      getOverviewStats(id, today, tx, tasks),
       tx.challenge.findMany({
         where: { userId: id, status: 'ACTIVE', startDate: { gt: today } },
         select: { id: true, name: true, startDate: true },
         orderBy: { startDate: 'asc' },
       }),
-      tx.dailyTaskInstance.groupBy({
-        by: ['date'], where: { userId: id, date, completed: true }, _sum: { pointsEarned: true },
-      }),
-      tx.dailyTaskInstance.groupBy({
-        by: ['date'], where: { userId: id, date, completed: true, taskBlueprint: { taskType: 'MANDATORY' } },
-      }),
+      tx.$queryRaw<{ date: Date; points: number; contributed: boolean }[]>`
+        SELECT i.date, SUM(i.points_earned)::int AS points,
+               BOOL_OR(b.task_type = 'MANDATORY') AS contributed
+        FROM daily_task_instances i
+        JOIN task_blueprints b ON b.id = i.task_blueprint_id
+        WHERE i.user_id = ${id} AND i.completed AND i.date BETWEEN ${start} AND ${today}
+        GROUP BY i.date
+      `,
       tx.user.findUniqueOrThrow({ where: { id }, select: { name: true, timezone: true } }),
     ]);
-    const scores = new Map(points.map(p => [+p.date, p._sum.pointsEarned ?? 0]));
-    const streak = new Set(streakDays.map(d => +d.date));
-    const activity = daysUntil(start, shift(today, 1)).map(day => ({
-      date: dateKey(day), points: scores.get(+day) ?? 0, contributed: streak.has(+day),
-    }));
+    const byDate = new Map(history.map(row => [+row.date, row]));
+    const activity = daysUntil(start, shift(today, 1)).map(day => {
+      const row = byDate.get(+day);
+      return { date: dateKey(day), points: row?.points ?? 0, contributed: row?.contributed ?? false };
+    });
     return { tasks, missedDays, stats, upcoming, activity, user };
   }, { isolationLevel: 'RepeatableRead' });
 }

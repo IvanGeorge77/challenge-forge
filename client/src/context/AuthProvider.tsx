@@ -21,7 +21,7 @@ const AuthContext = createContext<AuthContextType>({
 })
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { isLoaded, isSignedIn, getToken } = useAuth()
+  const { isLoaded, isSignedIn, getToken, userId } = useAuth()
   const { user } = useUser()
 
   // Wire the Clerk token getter into the API client
@@ -35,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         isLoaded,
         isSignedIn: !!isSignedIn,
-        userId: user?.id,
+        userId,
         userName: user?.fullName || user?.firstName,
         userEmail: user?.primaryEmailAddress?.emailAddress,
         userImageUrl: user?.imageUrl,

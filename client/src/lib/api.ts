@@ -16,6 +16,14 @@ import type {
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
+// One anonymous request during onboarding, never a periodic keep-alive.
+export function warmApi() {
+  if (/^\/(sign-in|sign-up)?\/?$/.test(location.pathname)) {
+    void fetch(API_BASE + '/health', { credentials: 'omit', cache: 'no-store', priority: 'low' })
+      .catch(() => {}) // A failed warm-up must never block the public site.
+  }
+}
+
 interface RequestOptions {
   method?: string;
   body?: unknown;
@@ -51,6 +59,7 @@ class ApiClient {
 
     const response = await fetch(`${this.baseUrl}${path}`, {
       method,
+      signal: AbortSignal.timeout(90000),
       headers,
       body: body ? JSON.stringify(body) : undefined,
       credentials: 'include',

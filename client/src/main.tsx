@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { ClerkProvider } from '@clerk/clerk-react'
 import { AuthProvider } from './context/AuthProvider'
 import { ToastProvider } from './context/ToastContext'
+import { warmApi } from './lib/api'
 import App from './App'
 import './index.css'
 
@@ -19,6 +20,7 @@ if (!CLERK_KEY) {
     </main>
   )
 } else {
+  warmApi()
   root.render(
     <React.StrictMode>
       <ClerkProvider publishableKey={CLERK_KEY} appearance={{

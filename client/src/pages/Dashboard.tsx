@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import { BookOpen, Briefcase, ChevronDown, Code2, Dumbbell, Heart, Plus, SlidersHorizontal, Target, Wallet } from 'lucide-react'
 import { Overview, ActivityGrid } from '../components/challenge/Activity'
 import Button from '../components/ui/Button'
 import Modal from '../components/ui/Modal'
 import { SkeletonCard } from '../components/ui/Skeleton'
 import TaskItem from '../components/task/TaskItem'
-import { useDailyTasks } from '../hooks/useDailyTasks'
+import type { useDailyTasks } from '../hooks/useDailyTasks'
 import { useAuthContext } from '../context/AuthProvider'
 import { challengeColor, formatDate } from '../lib/constants'
 import type { DailyTaskGroup, MissedDay } from '../types'
@@ -33,18 +33,18 @@ function ChallengeRow({ group, today, index }: { group: DailyTaskGroup; today: s
 }
 
 export default function Dashboard() {
-  const { data, error, saving, refresh, toggleTask, applyGraceDay } = useDailyTasks()
+  const { data, error, saving, pending: changes, slow, loading, refresh, toggleTask, applyGraceDay } = useOutletContext<ReturnType<typeof useDailyTasks>>()
   const { userName } = useAuthContext()
   const [grace, setGrace] = useState<MissedDay | null>(null)
   const [expanded, setExpanded] = useState(true)
   const [filters, setFilters] = useState(false)
   const [filter, setFilter] = useState('')
 
-  if (error) return <div className="glass-card panel space-y-4 text-center">
+  if (error && !data) return <div className="glass-card panel space-y-4 text-center">
     <p role="alert">Could not refresh your dashboard. Check your connection and try again.</p>
     <Button onClick={refresh}>Retry</Button>
   </div>
-  if (!data) return <div className="space-y-5" role="status" aria-label="Loading dashboard"><SkeletonCard/><SkeletonCard/></div>
+  if (!data) return <div className="space-y-5" role="status" aria-label="Loading dashboard"><p className="text-sm text-text-secondary">{slow ? 'The server is taking a little longer to respond. Your dashboard will open automatically.' : 'Loading your dashboard...'}</p><SkeletonCard/><SkeletonCard/></div>
 
   const { stats, activity, tasks, upcoming, missedDays, user } = data
   const name = (user.name || userName || '').trim().split(' ')[0]
@@ -55,7 +55,7 @@ export default function Dashboard() {
   const entries = tasks.flatMap(group => group.tasks).filter(task => !activeFilter || task.challengeId === activeFilter)
   const pending = entries.filter(task => !task.completed)
   const completed = entries.filter(task => task.completed)
-  const renderTask = (task: typeof entries[number]) => <TaskItem key={task.id} task={task} saving={saving} toggle={toggleTask}/>
+  const renderTask = (task: typeof entries[number]) => <TaskItem key={task.id} task={task} saving={changes.has(task.id) || error} toggle={toggleTask}/>
 
   return <div className="animate-fade-in space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-4 pb-1">
@@ -67,11 +67,16 @@ export default function Dashboard() {
       </div>
       <Link to="/challenges/new" className="primary-action"><Plus size={18}/>New challenge</Link>
     </header>
+    {error ? <div role="alert" className="flex items-center justify-between gap-3 text-sm text-warning">
+      Could not refresh. Showing the last available tasks.<Button size="sm" onClick={refresh}>Retry</Button>
+    </div> : (saving || loading) && <span role="status" className="fixed bottom-4 right-4 z-20 rounded-xl bg-bg-elevated px-3 py-2 text-xs text-text-secondary shadow-sm">
+      {saving ? 'Saving...' : 'Updating dashboard...'}
+    </span>}
     <Overview stats={stats} activity={activity}/>
     {missedDays.map(day => <div key={day.challengeId} className="glass-card flex flex-wrap items-center justify-between gap-3 p-4">
       <div><h3 className="font-semibold">{day.challengeName}</h3>
         <p className="text-sm text-text-secondary">You missed yesterday’s required tasks. Grace days left: {day.graceDaysRemaining}</p></div>
-      {day.graceDaysRemaining > 0 && <Button size="sm" variant="outline" disabled={saving} onClick={() => setGrace(day)}>Use grace day</Button>}
+      {day.graceDaysRemaining > 0 && <Button size="sm" variant="outline" disabled={saving || error} onClick={() => setGrace(day)}>Use grace day</Button>}
     </div>)}
     <div className="grid items-start gap-5 md:grid-cols-[1.35fr_1fr]">
       <section className="panel glass-card">
