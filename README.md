@@ -1,6 +1,5 @@
 # ChallengeForge
 
-[Deploy to Render with Neon and Clerk](DEPLOYMENT.md)
 
 A React and Vite client with an Express 5 API, Clerk authentication, Prisma and PostgreSQL 15. Local checks used Node 24.
 
