@@ -14,7 +14,7 @@ const items = [
   { to: '/history', label: 'History', icon: History },
   { to: '/archive', label: 'Archive', icon: Archive },
 ]
-export default function Sidebar({ dashboard }: { dashboard: DashboardData | null }) {
+export default function Sidebar({ dashboard, renamed }: { dashboard: DashboardData | null; renamed?: { id: string; name: string } }) {
   const { pathname } = useLocation()
   const { signOut } = useClerk()
   const { userName, userImageUrl, userEmail } = useAuthContext()
@@ -43,6 +43,9 @@ export default function Sidebar({ dashboard }: { dashboard: DashboardData | null
     return () => window.removeEventListener('keydown', escape)
   }, [])
 
+  const displayed = challenges?.map(c =>
+    renamed?.id === c.id && pathname === '/challenges/' + c.id ? renamed : c)
+
   const nav = ({ isActive }: { isActive: boolean }) =>
     'flex min-h-11 items-center gap-3 rounded-xl px-3 font-medium text-[15px] ' +
     (isActive ? 'bg-accent-muted text-accent' : 'text-text-secondary hover:bg-bg-elevated hover:text-text-primary')
@@ -68,7 +71,7 @@ export default function Sidebar({ dashboard }: { dashboard: DashboardData | null
           {!small && 'My challenges'}
           <NavLink to="/challenges/new" aria-label="New challenge" title="New challenge" className="rounded-lg p-1.5 hover:bg-bg-elevated hover:text-accent"><Plus size={17}/></NavLink>
         </div>
-        {challenges?.map((c, i) => <NavLink to={`/challenges/${c.id}`} key={c.id} className={nav} title={c.name} aria-label={c.name}>
+        {displayed?.map((c, i) => <NavLink to={`/challenges/${c.id}`} key={c.id} className={nav} title={c.name} aria-label={c.name}>
           <span className="mx-1 size-2.5 shrink-0 rounded-full" style={{background: challengeColor(i)}}/>
           {!small && <span className="truncate text-sm">{c.name}</span>}
         </NavLink>)}

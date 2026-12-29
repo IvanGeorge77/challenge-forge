@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useOutletContext, useParams, Link, useNavigate } from 'react-router-dom'
 import {
+  Pencil,
   ArrowLeft,
   Flame,
   Calendar,
@@ -45,6 +46,33 @@ export default function ChallengeDetail() {
   const navigate = useNavigate()
   const { addToast } = useToast()
   const [challenge, setChallenge] = useState<Challenge | null>(null)
+  const { setRenamed, refresh } = useOutletContext<{
+    setRenamed: (value: { id: string; name: string }) => void
+    refresh: () => Promise<void>
+  }>()
+  const [draft, setDraft] = useState<string | null>(null)
+  const [renaming, setRenaming] = useState(false)
+  const [renameError, setRenameError] = useState('')
+
+  async function rename() {
+    const name = draft?.trim()
+    if (!challenge || !name || name === challenge.name || renaming) return
+    setRenaming(true)
+    setRenameError('')
+    try {
+      const updated = await api.updateChallenge(challenge.id, { name })
+      setChallenge({ ...challenge, name: updated.name })
+      setRenamed({ id: challenge.id, name: updated.name })
+      setDraft(null)
+      void refresh()
+      addToast('success', 'Challenge renamed')
+    } catch (err) {
+      setRenameError(err instanceof Error ? err.message : 'Could not rename challenge')
+    } finally {
+      setRenaming(false)
+    }
+  }
+
   const [heatmap, setHeatmap] = useState<HeatmapEntry[]>([])
   const [prediction, setPrediction] = useState<PredictionResult | null>(null)
   const [loading, setLoading] = useState(true)
@@ -177,9 +205,14 @@ export default function ChallengeDetail() {
           Back to Dashboard
         </Link>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-bold">{challenge.name}</h1>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-bold wrap-anywhere">{challenge.name}</h1>
+              <button aria-label="Edit challenge name" title="Edit challenge name"
+                className="rounded-lg p-2 text-text-secondary hover:bg-accent-muted hover:text-accent"
+                onClick={() => { setDraft(challenge.name); setRenameError('') }}>
+                <Pencil size={17}/>
+              </button>
               <StatusBadge status={challenge.status} />
             </div>
             {challenge.description && (
@@ -352,6 +385,18 @@ export default function ChallengeDetail() {
           </Card>
         )}
       </div>
+
+      <Modal isOpen={draft !== null} onClose={() => { if (!renaming) setDraft(null) }} title="Edit challenge name">
+        <form className="space-y-5" onSubmit={event => { event.preventDefault(); void rename() }}>
+          <Input autoFocus label="Challenge name" aria-label="Challenge name" maxLength={100}
+            value={draft ?? ''} disabled={renaming} error={renameError}
+            onChange={event => { setDraft(event.target.value); setRenameError('') }}/>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" disabled={renaming} onClick={() => setDraft(null)}>Cancel</Button>
+            <Button type="submit" loading={renaming} disabled={!draft?.trim() || draft.trim() === challenge.name}>Save name</Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Add Task Modal */}
       <Modal isOpen={addTaskModal} onClose={() => setAddTaskModal(false)} title="Add Task">
