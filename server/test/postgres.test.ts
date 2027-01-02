@@ -15,6 +15,8 @@ import { createChallenge, deleteChallenge, updateChallenge } from '../src/servic
 import { getTodayTasks, setTaskCompleted } from '../src/services/daily.service';
 import { getHeatmapData, getOverviewStats } from '../src/services/stats.service';
 import { createTask, deleteTask, updateTask } from '../src/services/task.service';
+import { getDashboard } from '../src/services/dashboard.service';
+import { getHistory } from '../src/services/daily.service';
 import { applyGraceDay, checkMissedDays } from '../src/services/streak.service';
 import { ensureSchedule, withUser } from '../src/services/progress.service';
 import { getOrGenerateReport } from '../src/services/report.service';
@@ -156,10 +158,38 @@ test('PostgreSQL challenge lifecycle', async t => {
     await setTaskCompleted(two.id, id, true);
     const challenge = () => prisma.challenge.findUniqueOrThrow({ where: { id: c.id } });
     assert.equal((await challenge()).currentStreak, 2);
+    const dashboard = await getDashboard(id, today);
+    assert.equal(dashboard.stats.globalStreak, 2);
+    assert.equal(dashboard.activity.at(-2)?.grace, true);
+    assert.equal((await getHistory(id, today, c.id))[1].grace, true);
     const added = await createTask(c.id, id, task);
     assert.equal((await challenge()).currentStreak, 1);
     await deleteTask(added.id, id);
     assert.equal((await challenge()).currentStreak, 2);
+  });
+
+  await t.test('strict challenges and consecutive dates cannot use grace', async () => {
+    const strict = await createChallenge(id, { ...form, tasks: [task], strict: true });
+    assert.equal(strict.graceDaysTotal, 0);
+    const overlap = await prisma.dailyTaskInstance.findFirstOrThrow({ where: { challengeId: strict.id, date: yesterday } });
+    await prisma.dailyTaskInstance.update({ where: { id: overlap.id }, data: { completed: true } });
+    await prisma.user.update({ where: { id }, data: { globalStreak: 0, longestGlobalStreak: 0 } });
+    const { readFileSync } = await import('node:fs');
+    const repair = readFileSync('prisma/migrations/20261230000000_restore_global_streaks/migration.sql', 'utf8');
+    await prisma.$executeRawUnsafe(repair);
+    assert.equal((await stats()).globalStreak, 2);
+    await prisma.dailyTaskInstance.update({ where: { id: overlap.id }, data: { completed: false } });
+    await prisma.$executeRawUnsafe(repair);
+    assert.equal((await stats()).globalStreak, 2);
+    await assert.rejects(applyGraceDay(strict.id, id, yesterday), /not eligible/);
+    assert.equal((await checkMissedDays(id, today)).length, 0);
+    await deleteChallenge(strict.id, id);
+    const next = await createChallenge(id, { ...form, tasks: [task] });
+    const before = shift(today, -2);
+    await prisma.dailyStats.create({ data: { challengeId: c.id, date: before, graceDayUsed: true } });
+    assert.equal((await checkMissedDays(id, today))[0].consecutive, true);
+    await assert.rejects(applyGraceDay(next.id, id, yesterday), /consecutive/);
+    await deleteChallenge(next.id, id);
   });
 
   await t.test('archive persists, stops daily tasks, and deletion reconciles scores', async () => {

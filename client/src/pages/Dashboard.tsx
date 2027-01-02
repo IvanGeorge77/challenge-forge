@@ -76,7 +76,7 @@ export default function Dashboard() {
     {missedDays.map(day => <div key={day.challengeId} className="glass-card flex flex-wrap items-center justify-between gap-3 p-4">
       <div><h3 className="font-semibold">{day.challengeName}</h3>
         <p className="text-sm text-text-secondary">You missed yesterday’s required tasks. Grace days left: {day.graceDaysRemaining}</p></div>
-      {day.graceDaysRemaining > 0 && <Button size="sm" variant="outline" disabled={saving || error} onClick={() => setGrace(day)}>Use grace day</Button>}
+      {day.consecutive ? <span className="text-sm text-text-muted">Grace cannot be used on consecutive dates.</span> : day.graceDaysRemaining > 0 && <Button size="sm" variant="outline" disabled={saving || error} onClick={() => setGrace(day)}>Use grace day</Button>}
     </div>)}
     <div className="grid items-start gap-5 md:grid-cols-[1.35fr_1fr]">
       <section className="panel glass-card">

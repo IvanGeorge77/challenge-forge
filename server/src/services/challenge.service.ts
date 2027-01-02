@@ -11,6 +11,7 @@ import { createTaskSchema } from './task.service';
 export const createChallengeSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100),
   description: z.string().max(500).optional(),
+  strict: z.boolean().optional(),
   startDate: z.string().date().or(z.string().datetime()),
   tasks: z.array(createTaskSchema).min(1, 'At least one task is required'),
 }).and(z.discriminatedUnion('duration', [
@@ -43,6 +44,7 @@ export async function createChallenge(
       data: {
         userId,
         name: data.name,
+        graceDaysTotal: data.strict ? 0 : 1,
         description: data.description,
         startDate,
         endDate,

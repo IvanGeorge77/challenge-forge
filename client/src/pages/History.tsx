@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronDown, NotebookPen } from 'lucide-react'
+import { ChevronDown, NotebookPen, Shield } from 'lucide-react'
 import api from '../lib/api'
 import { formatDate } from '../lib/constants'
 import type { Challenge, HistoryDay } from '../types'
@@ -13,7 +13,7 @@ function Day({ day, latest }: { day: HistoryDay; latest: boolean }) {
       <ChevronDown size={16} className="-rotate-90 group-open:rotate-0"/>
       <strong>Day {day.day}</strong>
       <time dateTime={day.date} className="text-text-secondary">{formatDate(day.date)}</time>
-      {day.grace && <span className="text-accent">Grace day</span>}
+      {day.grace && <span className="flex items-center gap-1 text-accent"><Shield size={15}/>Grace day</span>}
       <span className="ml-auto text-xs text-text-secondary">{count}/{day.tasks.length} completed</span>
     </summary>
     <ul className="mb-4 divide-y divide-border rounded-xl bg-bg-elevated px-4">

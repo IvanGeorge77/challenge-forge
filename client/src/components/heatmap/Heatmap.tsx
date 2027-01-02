@@ -1,4 +1,4 @@
-import React from 'react'
+import { Shield } from 'lucide-react'
 import type { HeatmapEntry } from '../../types'
 import { getHeatmapColor } from '../../lib/constants'
 
@@ -18,10 +18,11 @@ export default function Heatmap({ data }: HeatmapProps) {
         {data.map((entry) => (
           <div
             key={entry.date}
-            title={entry.date + " - " + Math.round(entry.completionRate) + "%"}
+            title={entry.date + " - " + Math.round(entry.completionRate) + "%" + (entry.graceDayUsed ? " - Grace day" : "")}
             className="group relative w-4 h-4 rounded-[3px] transition-colors cursor-pointer"
             style={{ backgroundColor: getHeatmapColor(entry.completionRate) }}
           >
+            {entry.graceDayUsed && <Shield aria-label="Grace day" size={16} className="rounded bg-bg-elevated text-accent"/>}
             {/* Tooltip */}
             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-bg-elevated text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10 border border-border shadow-lg">
               {entry.date}: {Math.round(entry.completionRate)}%

@@ -282,8 +282,8 @@ export default function ChallengeDetail() {
         />
         <StatCard
           label="Grace Days"
-          value={`${challenge.graceDaysTotal - challenge.graceDaysUsed}/${challenge.graceDaysTotal}`}
-          sublabel="remaining"
+          value={challenge.graceDaysTotal === 0 ? 'Strict' : `${challenge.graceDaysTotal - challenge.graceDaysUsed}/${challenge.graceDaysTotal}`}
+          sublabel={challenge.graceDaysTotal ? 'remaining' : 'Disabled'}
           icon={<Shield size={18} />}
         />
       </div>

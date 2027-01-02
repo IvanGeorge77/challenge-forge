@@ -199,6 +199,13 @@ export default function ChallengeCreate() {
           {custom && <p aria-live="polite" className="text-sm text-text-secondary">
             {days > 0 ? durationLabel + ' total. ' : ''}Both dates are included.
           </p>}
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-4">
+            <input type="checkbox" className="mt-1 size-4 accent-accent" checked={!!form.strict}
+              onChange={e => setForm({ ...form, strict: e.target.checked })}/>
+            <span className="text-sm font-medium">Strict challenge
+              <span className="mt-1 block font-normal text-text-secondary">Disable grace days for this challenge. This choice is permanent.</span>
+            </span>
+          </label>
         </Card>
       )}
 
@@ -286,6 +293,7 @@ export default function ChallengeCreate() {
             </div>
             <div>
               <h3 className="text-lg font-semibold">{form.name}</h3>
+              <p className="text-sm text-text-secondary">{form.strict ? 'Strict challenge (no grace days)' : '1 grace day'}</p>
               {form.description && (
                 <p className="text-sm text-text-muted">{form.description}</p>
               )}

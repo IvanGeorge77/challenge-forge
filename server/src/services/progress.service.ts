@@ -41,7 +41,9 @@ export async function refreshTotals(tx: Tx, userId: string, today: Date) {
   const dates = await tx.dailyTaskInstance.groupBy({
     by: ['date'], where: { userId, completed: true, taskBlueprint: { taskType: 'MANDATORY' } },
   });
-  const { current, longest } = streaks(dates.map(d => d.date), today);
+  // streaks deduplicates dates shared by multiple challenges or completed tasks.
+  const protectedDates = challenges.flatMap(c => c.dailyStats.filter(d => d.graceDayUsed).map(d => d.date));
+  const { current, longest } = streaks([...dates.map(d => d.date), ...protectedDates], today);
   await tx.user.update({
     where: { id: userId },
     data: { productivityScore, globalStreak: current, longestGlobalStreak: longest },
@@ -121,6 +123,7 @@ export async function ensureSchedule(userId: string, today: Date) {
   const [stale, due] = await Promise.all([prisma.user.findFirst({
     where: {
       id: userId, globalStreak: { gt: 0 },
+      challenges: { none: { dailyStats: { some: { graceDayUsed: true, date: { gte: shift(today, -1) } } } } },
       dailyTaskInstances: { none: {
         date: { gte: shift(today, -1) }, completed: true, taskBlueprint: { taskType: 'MANDATORY' },
       } },

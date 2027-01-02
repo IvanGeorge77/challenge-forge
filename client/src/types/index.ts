@@ -125,6 +125,7 @@ export interface HeatmapEntry {
 export interface ActivityDay {
   date: string;
   points: number;
+  grace: boolean;
   contributed: boolean;
 }
 
@@ -169,6 +170,7 @@ export interface DifficultyBreakdown {
 export interface MissedDay {
   challengeId: string;
   challengeName: string;
+  consecutive: boolean;
   graceDaysRemaining: number;
   date: string;
 }
@@ -204,6 +206,7 @@ export interface ChallengeReport {
 
 // Form types
 export interface CreateChallengeForm {
+  strict?: boolean;
   name: string;
   description?: string;
   duration: '7' | '15' | '30' | '60' | '90' | 'custom';

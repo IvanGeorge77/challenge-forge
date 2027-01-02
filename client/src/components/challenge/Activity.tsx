@@ -1,4 +1,4 @@
-import { Check, Flame, TrendingUp } from 'lucide-react'
+import { Check, Flame, Shield, TrendingUp } from 'lucide-react'
 import { formatDate } from '../../lib/constants'
 import type { ActivityDay, OverviewStats } from '../../types'
 
@@ -36,11 +36,11 @@ export function Overview({ stats, activity }: { stats: OverviewStats; activity: 
     <section>
       <h2><Flame/>{stats.globalStreak} day streak</h2>
       <div className="mt-3 flex justify-between gap-1">
-        {activity.slice(-7).map(day => <div key={day.date} className="flex flex-col items-center gap-1.5 text-xs font-medium text-text-muted" title={formatDate(day.date)}>
+        {activity.slice(-7).map(day => <div key={day.date} className="flex flex-col items-center gap-1.5 text-xs font-medium text-text-muted" title={formatDate(day.date) + (day.grace ? ' - Grace day' : '')}>
           {new Date(day.date).toLocaleDateString('en-US', { weekday: 'narrow', timeZone: 'UTC' })}
-          <span aria-label={day.contributed ? 'Mandatory task complete' : 'No mandatory task complete'}
+          <span aria-label={day.grace ? 'Grace day' : day.contributed ? 'Mandatory task complete' : 'No mandatory task complete'}
             className={'grid size-[22px] place-items-center rounded-full ' + (day.contributed ? 'bg-accent text-text-inverse' : 'border-2 border-text-muted/50')}>
-            {day.contributed && <Check size={14} strokeWidth={3}/>}
+            {day.grace ? <Shield size={15} strokeWidth={2.5}/> : day.contributed && <Check size={14} strokeWidth={3}/>}
           </span>
         </div>)}
       </div>
@@ -74,14 +74,17 @@ export function ActivityGrid({ days }: { days: ActivityDay[] }) {
         </div>
         <div className="grid grid-flow-col grid-rows-7 gap-[3px]" style={{gridTemplateColumns: 'repeat(' + weeks + ', minmax(0,1fr))'}}>
           {days.map(day => {
-            const label = formatDate(day.date) + ' · ' + day.points + ' task points'
+            const label = formatDate(day.date) + ' · ' + day.points + ' task points' + (day.grace ? ' - Grace day' : '')
             return <span key={day.date} title={label} aria-label={label} className="w-full min-w-0 aspect-square min-h-[11px] rounded-[3px] hover:outline"
-              style={{ background: colors[Math.ceil(4 * day.points / max)] }}/>
+              style={{ background: day.grace ? 'var(--color-accent)' : colors[Math.ceil(4 * day.points / max)] }}>
+              {day.grace && <Shield className="size-full text-text-inverse" strokeWidth={3}/>}
+            </span>
           })}
         </div>
       </div>
     </div>
-    <div className="mt-4 flex items-center justify-end gap-1 text-xs text-text-muted">Less
+    <div className="mt-4 flex items-center justify-end gap-1 text-xs text-text-muted">
+      <span className="mr-auto flex items-center gap-1"><Shield size={13}/> Grace day</span>Less
       {colors.map(color => <span key={color} className="size-2.5 rounded-xs" style={{background:color}}/>)}More
     </div>
   </section>
